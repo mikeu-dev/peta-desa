@@ -1,4 +1,13 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import type { PageData } from './$types';
+
+	let { data }: { data: PageData } = $props();
+	let isLoading = $state(false);
+
+	let appName = $state(data.settings?.app_name || 'Peta Desa');
+	let supportEmail = $state(data.settings?.support_email || '');
+	let maintenanceMode = $state(data.settings?.maintenance_mode === 'true');
 </script>
 
 <svelte:head>
@@ -20,27 +29,81 @@
 		</a>
 		<div>
 			<h1 class="text-2xl font-bold">General Settings</h1>
-			<p class="text-sm text-base-content/60">Configure general system preferences</p>
+			<p class="text-sm text-base-content/60">System configurations and preferences</p>
 		</div>
 	</div>
 
-	<div class="card bg-base-100 shadow-sm">
+	<div class="card border border-base-200 bg-base-100 shadow-sm lg:w-2/3">
 		<div class="card-body">
-			<div class="alert alert-info">
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 24 24"
-					class="h-6 w-6 shrink-0 stroke-current"
-					><path
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						stroke-width="2"
-						d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-					></path></svg
-				>
-				<span>General configuration options will appear here.</span>
-			</div>
+			<h2 class="mb-4 card-title border-b border-base-200 pb-2 text-base">Application Profile</h2>
+
+			<form
+				method="POST"
+				action="?/save"
+				use:enhance={() => {
+					isLoading = true;
+					return async ({ update }) => {
+						await update();
+						isLoading = false;
+					};
+				}}
+			>
+				<div class="space-y-4">
+					<div class="form-control">
+						<label class="label">
+							<span class="label-text font-bold">Application Name</span>
+						</label>
+						<input
+							type="text"
+							name="app_name"
+							bind:value={appName}
+							placeholder="e.g. Peta Desa Enterprise"
+							class="input-bordered input"
+						/>
+					</div>
+
+					<div class="form-control">
+						<label class="label">
+							<span class="label-text font-bold">Support Email</span>
+						</label>
+						<input
+							type="email"
+							name="support_email"
+							bind:value={supportEmail}
+							placeholder="support@domain.com"
+							class="input-bordered input"
+						/>
+					</div>
+
+					<div class="divider"></div>
+
+					<div class="form-control">
+						<label class="label cursor-pointer justify-start gap-4">
+							<span class="label-text font-bold text-error">Maintenance Mode</span>
+							<input
+								type="checkbox"
+								name="maintenance_mode"
+								class="toggle toggle-error"
+								bind:checked={maintenanceMode}
+							/>
+						</label>
+						<div class="text-xs text-base-content/60">
+							If enabled, only Super Admin can access the system. Users will see a maintenance page.
+						</div>
+					</div>
+				</div>
+
+				<div class="mt-8 card-actions justify-end">
+					<button type="submit" class="btn min-w-[120px] btn-primary" disabled={isLoading}>
+						{#if isLoading}
+							<span class="loading loading-xs loading-spinner"></span>
+							Saving...
+						{:else}
+							Save Changes
+						{/if}
+					</button>
+				</div>
+			</form>
 		</div>
 	</div>
 </div>
