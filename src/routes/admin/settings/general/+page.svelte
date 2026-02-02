@@ -1,13 +1,14 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 	let isLoading = $state(false);
 
-	let appName = $state(data.settings?.app_name || 'Peta Desa');
-	let supportEmail = $state(data.settings?.support_email || '');
-	let maintenanceMode = $state(data.settings?.maintenance_mode === 'true');
+	let appName = $state(untrack(() => data.settings?.app_name) || 'Peta Desa');
+	let supportEmail = $state(untrack(() => data.settings?.support_email) || '');
+	let maintenanceMode = $state(untrack(() => data.settings?.maintenance_mode) === 'true');
 
 	// Sync state if data updates (e.g. after action)
 	$effect(() => {
@@ -19,6 +20,7 @@
 	});
 </script>
 
+```
 <svelte:head>
 	<title>General Settings - Peta Desa Admin</title>
 </svelte:head>

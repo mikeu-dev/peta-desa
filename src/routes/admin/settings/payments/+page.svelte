@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import type { PageData } from './$types';
 
@@ -6,9 +7,9 @@
 	let isLoading = $state(false);
 
 	// Initial values
-	let serverKey = $state(data.settings?.midtrans_server_key || '');
-	let clientKey = $state(data.settings?.midtrans_client_key || '');
-	let isProduction = $state(data.settings?.midtrans_is_production === 'true');
+	let serverKey = $state(untrack(() => data.settings?.midtrans_server_key) || '');
+	let clientKey = $state(untrack(() => data.settings?.midtrans_client_key) || '');
+	let isProduction = $state(untrack(() => data.settings?.midtrans_is_production) === 'true');
 
 	$effect(() => {
 		if (data.settings) {
