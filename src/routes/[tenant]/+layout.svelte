@@ -11,6 +11,8 @@
 		{ href: `/${data.tenant.slug}/import`, label: 'Import', icon: 'upload' },
 		{ href: `/${data.tenant.slug}/users`, label: 'Users', icon: 'users' },
 		{ href: `/${data.tenant.slug}/settings/audit`, label: 'Audit Logs', icon: 'audit' },
+		{ href: `/${data.tenant.slug}/settings/api`, label: 'API Access', icon: 'api' }, // NEW
+		{ href: `/${data.tenant.slug}/settings/webhooks`, label: 'Webhooks', icon: 'webhooks' }, // NEW
 		{ href: `/${data.tenant.slug}/settings`, label: 'Settings', icon: 'settings' }
 	]);
 
@@ -182,6 +184,36 @@
 										stroke-linejoin="round"
 										stroke-width="2"
 										d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+									/>
+								</svg>
+							{:else if item.icon === 'api'}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									class="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-3c0-.265.105-.52.293-.707l5.95-5.95A6 6 0 1121 9z"
+									/>
+								</svg>
+							{:else if item.icon === 'webhooks'}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									class="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
 									/>
 								</svg>
 							{:else if item.icon === 'settings'}

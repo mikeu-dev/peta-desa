@@ -342,3 +342,51 @@ export const auditLogs = pgTable('audit_logs', {
 	ipAddress: varchar('ip_address', { length: 45 }),
 	createdAt: timestamp('created_at').defaultNow().notNull()
 });
+
+// --- API & INTEGRATIONS ---
+
+export const apiKeys = pgTable('api_keys', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	name: varchar('name', { length: 255 }).notNull(),
+	keyHash: varchar('key_hash', { length: 255 }).notNull().unique(),
+	prefix: varchar('prefix', { length: 10 }).notNull(), // first 8 chars or so
+	lastUsedAt: timestamp('last_used_at'),
+	expiresAt: timestamp('expires_at'),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('api_keys_tenant_id_idx').on(t.tenantId),
+	index('api_keys_key_hash_idx').on(t.keyHash)
+]);
+
+export const webhooks = pgTable('webhooks', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	url: varchar('url', { length: 500 }).notNull(),
+	events: text('events').array().notNull(), // array of event names
+	secret: varchar('secret', { length: 255 }).notNull(),
+	isActive: boolean('is_active').default(true).notNull(),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('webhooks_tenant_id_idx').on(t.tenantId)
+]);
+
+export const webhookLogs = pgTable('webhook_logs', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	webhookId: uuid('webhook_id')
+		.references(() => webhooks.id)
+		.notNull(),
+	event: varchar('event', { length: 100 }).notNull(),
+	payload: jsonb('payload').notNull(),
+	responseStatus: integer('response_status'),
+	responseBody: text('response_body'),
+	durationMs: integer('duration_ms'),
+	error: text('error'),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('webhook_logs_webhook_id_idx').on(t.webhookId)
+]);

@@ -3,7 +3,7 @@ import { fail } from '@sveltejs/kit';
 import { db } from '$lib/server/db';
 import { mapLayers, tenants } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
-import { createLayerFromGeoJSON, importGeoJSON } from '$lib/server/services/gis';
+import { createLayerWithData, importGeoJSON } from '$lib/server/services/gis';
 import { canCreateLayer } from '$lib/server/services/usage';
 
 async function getTenantBySlug(slug: string) {
@@ -76,15 +76,25 @@ export const actions: Actions = {
                 return fail(400, { message: 'Layer name is required' });
             }
 
-            const result = await createLayerFromGeoJSON(tenant.id, layerName, geojsonData, locals.user.id);
+            // We need to determine geometryType from GeoJSON if not provided
+            // For simplicity, we'll try to find the first feature's geometry type
+            let geometryType = 'POINT';
+            if (geojsonData && (geojsonData as any).features?.[0]?.geometry?.type) {
+                const type = (geojsonData as any).features[0].geometry.type.toUpperCase();
+                if (['POINT', 'LINESTRING', 'POLYGON'].includes(type)) {
+                    geometryType = type;
+                }
+            }
+
+            const result = await createLayerWithData(tenant.id, layerName, layerName.toLowerCase().replace(/\s+/g, '-'), geometryType, geojsonData, locals.user.id);
 
             if (!result.success) {
-                return fail(400, { message: result.error });
+                return fail(400, { message: 'Layer creation failed' });
             }
 
             return {
                 success: true,
-                message: `Created layer with ${result.importResult?.imported || 0} features`,
+                message: `Created layer with ${result.importResult?.featuresCount || 0} features`,
                 layerId: result.layerId
             };
         } else {
@@ -96,12 +106,12 @@ export const actions: Actions = {
             const result = await importGeoJSON(tenant.id, layerId, geojsonData, locals.user.id, { replace });
 
             if (!result.success) {
-                return fail(400, { message: result.errors.join(', ') });
+                return fail(400, { message: result.error || 'Import failed' });
             }
 
             return {
                 success: true,
-                message: `Imported ${result.imported} features${result.skipped > 0 ? `, skipped ${result.skipped}` : ''}`
+                message: `Imported ${result.featuresCount} features successfully.`
             };
         }
     }

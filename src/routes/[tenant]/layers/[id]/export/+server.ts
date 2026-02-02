@@ -30,19 +30,20 @@ export const GET: RequestHandler = async ({ params }) => {
         throw error(404, 'Layer not found');
     }
 
-    // Export as GeoJSON
-    const result = await exportLayerAsGeoJSON(tenant.id, layerId);
+    try {
+        // Export as GeoJSON
+        const geojson = await exportLayerAsGeoJSON(tenant.id, layerId);
 
-    if (!result.success) {
-        throw error(500, result.error || 'Export failed');
+        const filename = `${layer.slug || layer.name.toLowerCase().replace(/\s+/g, '_')}.geojson`;
+
+        return new Response(JSON.stringify(geojson, null, 2), {
+            headers: {
+                'Content-Type': 'application/geo+json',
+                'Content-Disposition': `attachment; filename="${filename}"`
+            }
+        });
+    } catch (err: any) {
+        console.error('Export error:', err);
+        throw error(500, err.message || 'Export failed');
     }
-
-    const filename = `${layer.slug || layer.name.toLowerCase().replace(/\s+/g, '_')}.geojson`;
-
-    return new Response(JSON.stringify(result.data, null, 2), {
-        headers: {
-            'Content-Type': 'application/geo+json',
-            'Content-Disposition': `attachment; filename="${filename}"`
-        }
-    });
 };

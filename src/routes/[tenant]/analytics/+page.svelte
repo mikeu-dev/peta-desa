@@ -189,7 +189,9 @@
 								class="relative w-full rounded-t-lg bg-primary/20 transition-all hover:bg-primary"
 								style="height: {Math.max(
 									10,
-									(day.count / Math.max(...activityTrend.map((d) => d.count), 1)) * 100
+									(day.count /
+										Math.max(...activityTrend.map((d: { count: number }) => d.count), 1)) *
+										100
 								)}%"
 							>
 								<div

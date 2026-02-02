@@ -4,10 +4,11 @@
  */
 
 import { db } from '$lib/server/db';
-import { mapLayers, mapFeatures, tenants } from '$lib/server/db/schema';
-import { eq, sql } from 'drizzle-orm';
+import { mapLayers, mapFeatures, featureVersions } from '$lib/server/db/schema';
+import { eq, and, sql } from 'drizzle-orm';
 import { canAddFeatures, updateTenantUsage } from './usage';
 import { logAction, AuditAction, AuditEntity } from './audit';
+import { dispatchWebhook, WebhookEvent } from './webhooks';
 
 interface GeoJSONFeature {
     type: 'Feature';
@@ -25,67 +26,12 @@ interface GeoJSONFeatureCollection {
 
 interface ImportResult {
     success: boolean;
-    imported: number;
-    skipped: number;
-    errors: string[];
-}
-
-interface ExportResult {
-    success: boolean;
-    data?: GeoJSONFeatureCollection;
+    featuresCount: number;
     error?: string;
 }
 
 /**
- * Validate GeoJSON structure
- */
-function validateGeoJSON(data: unknown): { valid: boolean; error?: string } {
-    if (!data || typeof data !== 'object') {
-        return { valid: false, error: 'Invalid JSON structure' };
-    }
-
-    const obj = data as Record<string, unknown>;
-
-    if (obj.type === 'FeatureCollection') {
-        if (!Array.isArray(obj.features)) {
-            return { valid: false, error: 'FeatureCollection must have features array' };
-        }
-        return { valid: true };
-    }
-
-    if (obj.type === 'Feature') {
-        if (!obj.geometry || typeof obj.geometry !== 'object') {
-            return { valid: false, error: 'Feature must have geometry' };
-        }
-        return { valid: true };
-    }
-
-    // Check if it's a geometry directly
-    const geometryTypes = ['Point', 'LineString', 'Polygon', 'MultiPoint', 'MultiLineString', 'MultiPolygon'];
-    if (geometryTypes.includes(obj.type as string)) {
-        return { valid: true };
-    }
-
-    return { valid: false, error: 'Unknown GeoJSON type' };
-}
-
-/**
- * Convert GeoJSON geometry type to layer geometry type
- */
-function getLayerGeometryType(geojsonType: string): string {
-    const mapping: Record<string, string> = {
-        'Point': 'POINT',
-        'MultiPoint': 'MULTIPOINT',
-        'LineString': 'LINESTRING',
-        'MultiLineString': 'MULTILINESTRING',
-        'Polygon': 'POLYGON',
-        'MultiPolygon': 'MULTIPOLYGON'
-    };
-    return mapping[geojsonType] || 'GEOMETRY';
-}
-
-/**
- * Import GeoJSON data into a layer
+ * Import GeoJSON features into a layer
  */
 export async function importGeoJSON(
     tenantId: string,
@@ -96,207 +42,113 @@ export async function importGeoJSON(
 ): Promise<ImportResult> {
     const result: ImportResult = {
         success: false,
-        imported: 0,
-        skipped: 0,
-        errors: []
+        featuresCount: 0
     };
 
-    // Validate GeoJSON
-    const validation = validateGeoJSON(data);
-    if (!validation.valid) {
-        result.errors.push(validation.error!);
-        return result;
-    }
-
-    // Normalize to FeatureCollection
-    let features: GeoJSONFeature[] = [];
-    const geoData = data as Record<string, unknown>;
-
-    if (geoData.type === 'FeatureCollection') {
-        features = (geoData as unknown as GeoJSONFeatureCollection).features;
-    } else if (geoData.type === 'Feature') {
-        features = [geoData as unknown as GeoJSONFeature];
-    } else {
-        // It's a geometry, wrap it
-        features = [{
-            type: 'Feature',
-            geometry: geoData as GeoJSONFeature['geometry'],
-            properties: {}
-        }];
-    }
-
-    if (features.length === 0) {
-        result.errors.push('No features to import');
-        return result;
-    }
-
-    // Check usage limits
-    const limitCheck = await canAddFeatures(tenantId, features.length);
-    if (!limitCheck.allowed) {
-        result.errors.push(limitCheck.message!);
-        return result;
-    }
-
-    // Verify layer exists and belongs to tenant
-    const [layer] = await db
-        .select()
-        .from(mapLayers)
-        .where(eq(mapLayers.id, layerId))
-        .limit(1);
-
-    if (!layer || layer.tenantId !== tenantId) {
-        result.errors.push('Layer not found');
-        return result;
-    }
-
-    // Delete existing features if replace mode
-    if (options.replace) {
-        await db.delete(mapFeatures).where(eq(mapFeatures.layerId, layerId));
-    }
-
-    // Import features
-    for (const feature of features) {
-        try {
-            const geomJson = JSON.stringify(feature.geometry);
-
-            await db.insert(mapFeatures).values({
-                layerId,
-                geom: sql`ST_GeomFromGeoJSON(${geomJson}::jsonb)`,
-                properties: feature.properties || {}
-            });
-
-            result.imported++;
-        } catch (error) {
-            result.skipped++;
-            result.errors.push(`Failed to import feature: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    try {
+        const collection = data as GeoJSONFeatureCollection;
+        if (collection.type !== 'FeatureCollection' || !Array.isArray(collection.features)) {
+            result.error = 'Invalid GeoJSON format';
+            return result;
         }
+
+        // Check limits
+        const canAdd = await canAddFeatures(tenantId, collection.features.length);
+        if (!canAdd) {
+            result.error = 'Quota features terlampaui. Silakan upgrade plan Anda.';
+            return result;
+        }
+
+        // Start transaction
+        await db.transaction(async (tx) => {
+            if (options.replace) {
+                await tx.delete(mapFeatures).where(eq(mapFeatures.layerId, layerId));
+            }
+
+            // Batch insert features
+            for (const feature of collection.features) {
+                await tx.insert(mapFeatures).values({
+                    layerId,
+                    geom: sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(feature.geometry)}), 4326)`,
+                    properties: feature.properties || {},
+                    createdBy: userId
+                });
+            }
+        });
+
+        result.success = true;
+        result.featuresCount = collection.features.length;
+
+        // Update usage
+        await updateTenantUsage(tenantId);
+
+        // Audit log
+        await logAction({
+            tenantId,
+            userId,
+            action: AuditAction.IMPORT,
+            entity: AuditEntity.LAYER,
+            entityId: layerId,
+            metadata: { featuresCount: result.featuresCount }
+        });
+
+        // Webhook
+        await dispatchWebhook(tenantId, WebhookEvent.LAYER_UPDATED, {
+            id: layerId,
+            action: 'import',
+            featuresCount: result.featuresCount
+        });
+
+    } catch (e: any) {
+        result.error = e.message || 'Import failed';
     }
 
-    // Update usage
-    await updateTenantUsage(tenantId);
-
-    // Audit log
-    await logAction({
-        tenantId,
-        userId,
-        action: AuditAction.IMPORT,
-        entity: AuditEntity.LAYER,
-        entityId: layerId,
-        metadata: {
-            featuresImported: result.imported,
-            featuresSkipped: result.skipped,
-            replace: options.replace
-        }
-    });
-
-    result.success = result.imported > 0;
     return result;
 }
 
 /**
- * Export layer data as GeoJSON
+ * Create a new layer and import data
  */
-export async function exportLayerAsGeoJSON(
-    tenantId: string,
-    layerId: string
-): Promise<ExportResult> {
-    // Verify layer exists and belongs to tenant
-    const [layer] = await db
-        .select()
-        .from(mapLayers)
-        .where(eq(mapLayers.id, layerId))
-        .limit(1);
-
-    if (!layer || layer.tenantId !== tenantId) {
-        return { success: false, error: 'Layer not found' };
-    }
-
-    // Get features with geometry as GeoJSON
-    const features = await db
-        .select({
-            id: mapFeatures.id,
-            geometry: sql<string>`ST_AsGeoJSON(geom)::jsonb`,
-            properties: mapFeatures.properties
-        })
-        .from(mapFeatures)
-        .where(eq(mapFeatures.layerId, layerId));
-
-    const geojson: GeoJSONFeatureCollection = {
-        type: 'FeatureCollection',
-        features: features.map(f => ({
-            type: 'Feature',
-            geometry: f.geometry as unknown as GeoJSONFeature['geometry'],
-            properties: {
-                id: f.id,
-                ...(f.properties as Record<string, unknown>)
-            }
-        }))
-    };
-
-    return { success: true, data: geojson };
-}
-
-/**
- * Create a new layer from imported GeoJSON
- */
-export async function createLayerFromGeoJSON(
+export async function createLayerWithData(
     tenantId: string,
     name: string,
+    slug: string,
+    geometryType: string,
     data: unknown,
     userId?: string
-): Promise<{ success: boolean; layerId?: string; importResult?: ImportResult; error?: string }> {
-    // Validate GeoJSON
-    const validation = validateGeoJSON(data);
-    if (!validation.valid) {
-        return { success: false, error: validation.error };
-    }
-
-    // Get features to determine geometry type
-    let features: GeoJSONFeature[] = [];
-    const geoData = data as Record<string, unknown>;
-
-    if (geoData.type === 'FeatureCollection') {
-        features = (geoData as unknown as GeoJSONFeatureCollection).features;
-    } else if (geoData.type === 'Feature') {
-        features = [geoData as unknown as GeoJSONFeature];
-    } else { }
-
-    if (features.length === 0) {
-        return { success: false, error: 'No features to import' };
-    }
-
-    // Determine geometry type from first feature
-    const firstGeomType = features[0].geometry.type;
-    const layerGeomType = getLayerGeometryType(firstGeomType);
-
-    // Generate slug
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-
-    // Create layer
+) {
+    // 1. Create layer
     const [newLayer] = await db
         .insert(mapLayers)
         .values({
             tenantId,
             name,
             slug,
-            geometryType: layerGeomType,
-            isPublic: false,
+            geometryType,
             createdBy: userId
         })
         .returning();
 
-    // Audit log for layer creation
+    // 2. Audit log for layer creation
     await logAction({
         tenantId,
         userId,
         action: AuditAction.CREATE,
         entity: AuditEntity.LAYER,
         entityId: newLayer.id,
-        metadata: { name, geometryType: layerGeomType }
+        metadata: { name, geometryType }
     });
 
-    // Import features
+    // 3. Import features
     const importResult = await importGeoJSON(tenantId, newLayer.id, data, userId);
+
+    // 4. Webhook for layer creation
+    await dispatchWebhook(tenantId, WebhookEvent.LAYER_CREATED, {
+        id: newLayer.id,
+        name: newLayer.name,
+        slug: newLayer.slug,
+        geometryType: newLayer.geometryType
+    });
 
     return {
         success: true,
@@ -304,28 +156,44 @@ export async function createLayerFromGeoJSON(
         importResult
     };
 }
+
 /**
- * Update layer styling
+ * Update layer style
  */
-export async function updateLayerStyle(layerId: string, style: any, tenantId: string, userId?: string) {
+export async function updateLayerStyle(layerId: string, styleDefinition: any, tenantId?: string, userId?: string) {
+    const [layer] = await db
+        .select()
+        .from(mapLayers)
+        .where(eq(mapLayers.id, layerId))
+        .limit(1);
+
+    if (!layer) throw new Error('Layer not found');
+
     await db
         .update(mapLayers)
-        .set({ style })
+        .set({ style: styleDefinition })
         .where(eq(mapLayers.id, layerId));
 
     // Audit log
     await logAction({
-        tenantId,
+        tenantId: layer.tenantId,
         userId,
-        action: AuditAction.STYLE_UPDATE,
+        action: AuditAction.UPDATE,
         entity: AuditEntity.LAYER,
         entityId: layerId,
-        metadata: { style }
+        metadata: { name: layer.name, style: styleDefinition }
+    });
+
+    // Webhook
+    await dispatchWebhook(layer.tenantId, WebhookEvent.LAYER_UPDATED, {
+        id: layer.id,
+        name: layer.name,
+        action: 'style_updated'
     });
 }
 
 /**
- * Generate SLD XML for a layer based on its style and geometry type
+ * Generate SLD (Styled Layer Descriptor) content from style object
  */
 export function generateSLD(layerName: string, geometryType: string, style: any): string {
     const fill = style.fill || '#3b82f6';
@@ -336,66 +204,88 @@ export function generateSLD(layerName: string, geometryType: string, style: any)
 
     let symbolizer = '';
 
-    if (geometryType.includes('POINT')) {
+    if (geometryType === 'POINT') {
         symbolizer = `
-          <PointSymbolizer>
-            <Graphic>
-              <Mark>
-                <WellKnownName>circle</WellKnownName>
-                <Fill>
-                  <CssParameter name="fill">${fill}</CssParameter>
-                  <CssParameter name="fill-opacity">${opacity}</CssParameter>
-                </Fill>
-                <Stroke>
-                  <CssParameter name="stroke">${stroke}</CssParameter>
-                  <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
-                </Stroke>
-              </Mark>
-              <Size>${pointSize}</Size>
-            </Graphic>
-          </PointSymbolizer>`;
-    } else if (geometryType.includes('LINE')) {
+            <PointSymbolizer>
+              <Graphic>
+                <Mark>
+                  <WellKnownName>circle</WellKnownName>
+                  <Fill><CssParameter name="fill">${fill}</CssParameter></Fill>
+                  <Stroke>
+                    <CssParameter name="stroke">${stroke}</CssParameter>
+                    <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+                  </Stroke>
+                </Mark>
+                <Size>${pointSize}</Size>
+              </Graphic>
+            </PointSymbolizer>`;
+    } else if (geometryType === 'LINESTRING') {
         symbolizer = `
-          <LineSymbolizer>
-            <Stroke>
-              <CssParameter name="stroke">${stroke}</CssParameter>
-              <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
-              <CssParameter name="stroke-opacity">${opacity}</CssParameter>
-            </Stroke>
-          </LineSymbolizer>`;
-    } else {
-        // Default to Polygon
+            <LineSymbolizer>
+              <Stroke>
+                <CssParameter name="stroke">${stroke}</CssParameter>
+                <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+                <CssParameter name="stroke-opacity">${opacity}</CssParameter>
+              </Stroke>
+            </LineSymbolizer>`;
+    } else if (geometryType === 'POLYGON') {
         symbolizer = `
-          <PolygonSymbolizer>
-            <Fill>
-              <CssParameter name="fill">${fill}</CssParameter>
-              <CssParameter name="fill-opacity">${opacity}</CssParameter>
-            </Fill>
-            <Stroke>
-              <CssParameter name="stroke">${stroke}</CssParameter>
-              <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
-            </Stroke>
-          </PolygonSymbolizer>`;
+            <PolygonSymbolizer>
+              <Fill>
+                <CssParameter name="fill">${fill}</CssParameter>
+                <CssParameter name="fill-opacity">${opacity}</CssParameter>
+              </Fill>
+              <Stroke>
+                <CssParameter name="stroke">${stroke}</CssParameter>
+                <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+              </Stroke>
+            </PolygonSymbolizer>`;
     }
 
     return `<?xml version="1.0" encoding="UTF-8"?>
-<StyledLayerDescriptor version="1.0.0" 
-  xsi:schemaLocation="http://www.opengis.net/sld StyledLayerDescriptor.xsd" 
-  xmlns="http://www.opengis.net/sld" 
-  xmlns:ogc="http://www.opengis.net/ogc" 
-  xmlns:xlink="http://www.w3.org/1999/xlink" 
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"
+  xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.opengis.net/sld http://schemas.opengis.net/sld/1.0.0/StyledLayerDescriptor.xsd">
   <NamedLayer>
     <Name>${layerName}</Name>
     <UserStyle>
-      <Title>Default Style</Title>
       <FeatureTypeStyle>
-        <Rule>
-          <Name>Rule 1</Name>
-          ${symbolizer}
-        </Rule>
+        <Rule>${symbolizer}</Rule>
       </FeatureTypeStyle>
     </UserStyle>
   </NamedLayer>
 </StyledLayerDescriptor>`;
+}
+
+/**
+ * Export layer features as GeoJSON collection
+ */
+export async function exportLayerAsGeoJSON(tenantId: string, layerId: string) {
+    const [layer] = await db
+        .select()
+        .from(mapLayers)
+        .where(and(eq(mapLayers.id, layerId), eq(mapLayers.tenantId, tenantId)))
+        .limit(1);
+
+    if (!layer) throw new Error('Layer not found');
+
+    const features = await db
+        .select({
+            id: mapFeatures.id,
+            properties: mapFeatures.properties,
+            geom: sql<string>`ST_AsGeoJSON(geom)::json`
+        })
+        .from(mapFeatures)
+        .where(eq(mapFeatures.layerId, layerId));
+
+    return {
+        type: 'FeatureCollection',
+        name: layer.name,
+        features: features.map((f) => ({
+            type: 'Feature',
+            id: f.id,
+            geometry: f.geom,
+            properties: f.properties
+        }))
+    };
 }
