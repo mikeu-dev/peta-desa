@@ -316,7 +316,7 @@
 				</div>
 
 				<div class="mt-6 flex justify-center">
-					<a href="/admin/login" class="btn gap-2 btn-ghost btn-sm">
+					<a href="/login" class="btn gap-2 btn-ghost btn-sm">
 						Login ke Dashboard
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
