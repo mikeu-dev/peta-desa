@@ -3,8 +3,11 @@ import postgres from 'postgres';
 import * as schema from './schema';
 import { env } from '$env/dynamic/private';
 
-if (!env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+const connectionString = env.DATABASE_URL;
 
-const client = postgres(env.DATABASE_URL);
+if (!connectionString) {
+    throw new Error('DATABASE_URL environment variable is not set');
+}
 
+const client = postgres(connectionString);
 export const db = drizzle(client, { schema });

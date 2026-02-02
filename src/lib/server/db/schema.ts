@@ -120,6 +120,19 @@ export const users = pgTable('users', {
 	createdAt: timestamp('created_at').defaultNow().notNull()
 });
 
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+
+export const sessions = pgTable('sessions', {
+	id: text('id').primaryKey(),
+	userId: uuid('user_id')
+		.references(() => users.id)
+		.notNull(),
+	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull()
+});
+
+export type Session = typeof sessions.$inferSelect;
+
 export const roles = pgTable('roles', {
 	id: uuid('id').defaultRandom().primaryKey(),
 	tenantId: uuid('tenant_id').references(() => tenants.id),
