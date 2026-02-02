@@ -432,3 +432,25 @@ export const payments = pgTable('payments', {
 	index('payments_external_id_idx').on(t.externalId)
 ]);
 
+export const tenantInvitations = pgTable('tenant_invitations', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	email: varchar('email', { length: 255 }).notNull(),
+	roleId: uuid('role_id')
+		.references(() => roles.id)
+		.notNull(),
+	token: varchar('token', { length: 255 }).notNull().unique(),
+	expiresAt: timestamp('expires_at').notNull(),
+	acceptedAt: timestamp('accepted_at'),
+	createdBy: uuid('created_by')
+		.references(() => users.id)
+		.notNull(),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('tenant_invitations_tenant_id_idx').on(t.tenantId),
+	index('tenant_invitations_token_idx').on(t.token)
+]);
+
+

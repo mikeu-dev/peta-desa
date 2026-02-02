@@ -1,9 +1,11 @@
 import { db } from '$lib/server/db';
 import { users, roles, userRoles, tenants } from '$lib/server/db/schema';
-import { error, redirect } from '@sveltejs/kit';
+import { error, redirect, fail } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { eq, and, sql } from 'drizzle-orm';
 import * as rbac from '$lib/server/services/rbac';
+import { createInvitation, getTenantInvitations } from '$lib/server/services/invitations';
+
 
 export const load: PageServerLoad = async ({ params, locals }) => {
     if (!locals.user) throw redirect(302, '/login');
@@ -53,12 +55,15 @@ export const load: PageServerLoad = async ({ params, locals }) => {
     );
 
     const allRoles = await rbac.getTenantRoles(tenant.id);
+    const invitations = await getTenantInvitations(tenant.id);
 
     return {
         tenant,
         users: usersWithRoles,
-        allRoles
+        allRoles,
+        invitations
     };
+
 };
 
 export const actions: Actions = {
@@ -114,5 +119,72 @@ export const actions: Actions = {
         });
 
         return { success: true, message: `User status updated to ${status}` };
+    },
+
+    invite: async ({ request, params, locals }) => {
+        if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
+
+        const formData = await request.formData();
+        const email = formData.get('email') as string;
+        const roleId = formData.get('roleId') as string;
+
+        if (!email || !roleId) {
+            return fail(400, { message: 'Email and Role are required' });
+        }
+
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
+        try {
+            const token = await createInvitation(tenant.id, email, roleId, locals.user.id);
+
+            // In a real app, send email here. For MVP, we provide the link.
+            const inviteUrl = `${request.url.split('/')[0]}//${request.url.split('/')[2]}/invite/${token}`;
+
+            return {
+                success: true,
+                message: 'Undangan berhasil dibuat!',
+                inviteUrl
+            };
+        } catch (err: any) {
+            console.error('Invite Error:', err);
+            return fail(500, { message: 'Gagal membuat undangan' });
+        }
+    },
+
+    removeUser: async ({ request, params, locals }) => {
+        if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
+
+        const formData = await request.formData();
+        const userId = formData.get('userId') as string;
+
+        if (userId === locals.user.id) {
+            return fail(400, { message: 'You cannot remove yourself' });
+        }
+
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
+        // Delete user roles first
+        await db.delete(userRoles).where(eq(userRoles.userId, userId));
+
+        // Remove tenant association
+        await db
+            .update(users)
+            .set({ tenantId: null })
+            .where(eq(users.id, userId));
+
+        return { success: true, message: 'Anggota tim berhasil dihapus' };
     }
+
 };
