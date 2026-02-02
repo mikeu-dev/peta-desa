@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1770001811355,
-      "tag": "0000_smart_lilandra",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1770005900589,
-      "tag": "0001_dusty_black_knight",
+      "when": 1770020458421,
+      "tag": "0000_fair_the_call",
       "breakpoints": true
     }
   ]

@@ -1,4 +1,4 @@
-import { redirect } from '@sveltejs/kit';
+import { redirect, error } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { tenants, tenantSubscriptions, tenantUsage, subscriptionPlans } from '$lib/server/db/schema';
@@ -7,6 +7,11 @@ import { eq } from 'drizzle-orm';
 export const load: LayoutServerLoad = async (event) => {
     const { params, locals } = event;
     const tenantSlug = params.tenant;
+
+    // Ignore assets/files matching tenant route
+    if (tenantSlug.includes('.') || tenantSlug === 'favicon.ico') {
+        throw error(404, 'Not found');
+    }
 
     // Get tenant by slug
     const [tenant] = await db
