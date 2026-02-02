@@ -62,30 +62,57 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-    updateRoles: async ({ request, locals }) => {
+    updateRoles: async ({ request, params, locals }) => {
         if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
 
         const formData = await request.formData();
         const userId = formData.get('userId') as string;
         const roleIds = formData.getAll('roleIds') as string[];
 
-        await rbac.setUserRoles(userId, roleIds);
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
+        await rbac.setUserRoles(userId, roleIds, tenant.id, locals.user.id);
 
         return { success: true, message: 'User roles updated successfully' };
     },
 
-    updateStatus: async ({ request, locals }) => {
+    updateStatus: async ({ request, params, locals }) => {
         if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
 
         const formData = await request.formData();
         const userId = formData.get('userId') as string;
         const status = formData.get('status') as string;
 
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
         await db
             .update(users)
             .set({ status })
             .where(eq(users.id, userId));
 
-        return { success: true, message: 'User status updated successfully' };
+        // Manual audit log for status change
+        const { logAction, AuditAction, AuditEntity } = await import('$lib/server/services/audit');
+        await logAction({
+            tenantId: tenant.id,
+            userId: locals.user.id,
+            action: status === 'active' ? AuditAction.UPDATE : AuditAction.UPDATE, // Could add ACTIVATE/SUSPEND to actions
+            entity: AuditEntity.USER,
+            entityId: userId,
+            metadata: { status }
+        });
+
+        return { success: true, message: `User status updated to ${status}` };
     }
 };

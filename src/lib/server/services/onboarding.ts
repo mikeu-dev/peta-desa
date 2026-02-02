@@ -186,7 +186,7 @@ export async function registerTenant(input: RegistrationInput): Promise<Onboardi
         const tenantRoles = await getTenantRoles(tenant.id);
         const adminRole = tenantRoles.find((r) => r.name === 'Administrator');
         if (adminRole) {
-            await setUserRoles(user.id, [adminRole.id]);
+            await setUserRoles(user.id, [adminRole.id], tenant.id);
         }
 
         // 10. Initialize GeoServer workspace for tenant

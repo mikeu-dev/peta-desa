@@ -6,9 +6,11 @@
 
 	const navItems = $derived([
 		{ href: `/${data.tenant.slug}`, label: 'Dashboard', icon: 'dashboard' },
+		{ href: `/${data.tenant.slug}/analytics`, label: 'Analytics', icon: 'analytics' },
 		{ href: `/${data.tenant.slug}/layers`, label: 'Layers', icon: 'map' },
 		{ href: `/${data.tenant.slug}/import`, label: 'Import', icon: 'upload' },
 		{ href: `/${data.tenant.slug}/users`, label: 'Users', icon: 'users' },
+		{ href: `/${data.tenant.slug}/settings/audit`, label: 'Audit Logs', icon: 'audit' },
 		{ href: `/${data.tenant.slug}/settings`, label: 'Settings', icon: 'settings' }
 	]);
 
@@ -122,6 +124,36 @@
 										d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
 									/>
 								</svg>
+							{:else if item.icon === 'analytics'}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									class="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+									/>
+								</svg>
+							{:else if item.icon === 'audit'}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									class="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+									/>
+								</svg>
 							{:else if item.icon === 'users'}
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -135,6 +167,21 @@
 										stroke-linejoin="round"
 										stroke-width="2"
 										d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+									/>
+								</svg>
+							{:else if item.icon === 'upload'}
+								<svg
+									xmlns="http://www.w3.org/2000/svg"
+									class="h-5 w-5"
+									fill="none"
+									viewBox="0 0 24 24"
+									stroke="currentColor"
+								>
+									<path
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										stroke-width="2"
+										d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
 									/>
 								</svg>
 							{:else if item.icon === 'settings'}

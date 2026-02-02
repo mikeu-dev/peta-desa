@@ -12,6 +12,7 @@ import {
     users
 } from '$lib/server/db/schema';
 import { eq, and, sql, inArray } from 'drizzle-orm';
+import { logAction, AuditAction, AuditEntity } from './audit';
 
 export interface Role {
     id: string;
@@ -77,7 +78,7 @@ export async function getTenantRoles(tenantId: string): Promise<Role[]> {
 /**
  * Create a new role for a tenant
  */
-export async function createTenantRole(tenantId: string, name: string): Promise<Role> {
+export async function createTenantRole(tenantId: string, name: string, userId?: string): Promise<Role> {
     const [newRole] = await db
         .insert(roles)
         .values({
@@ -87,13 +88,23 @@ export async function createTenantRole(tenantId: string, name: string): Promise<
         })
         .returning();
 
+    // Audit log
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.CREATE,
+        entity: AuditEntity.ROLE,
+        entityId: newRole.id,
+        metadata: { name }
+    });
+
     return newRole;
 }
 
 /**
  * Assign permissions to a role
  */
-export async function setRolePermissions(roleId: string, permissionCodes: string[]): Promise<void> {
+export async function setRolePermissions(roleId: string, permissionCodes: string[], tenantId: string, userId?: string): Promise<void> {
     // Get permission IDs
     const perms = await db
         .select({ id: permissions.id })
@@ -114,12 +125,22 @@ export async function setRolePermissions(roleId: string, permissionCodes: string
             }))
         );
     }
+
+    // Audit log
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.UPDATE,
+        entity: AuditEntity.ROLE,
+        entityId: roleId,
+        metadata: { permissions: permissionCodes }
+    });
 }
 
 /**
  * Assign roles to a user
  */
-export async function setUserRoles(userId: string, roleIds: string[]): Promise<void> {
+export async function setUserRoles(userId: string, roleIds: string[], tenantId: string, adminUserId?: string): Promise<void> {
     // Clear existing
     await db.delete(userRoles).where(eq(userRoles.userId, userId));
 
@@ -132,6 +153,16 @@ export async function setUserRoles(userId: string, roleIds: string[]): Promise<v
             }))
         );
     }
+
+    // Audit log
+    await logAction({
+        tenantId,
+        userId: adminUserId,
+        action: AuditAction.UPDATE,
+        entity: AuditEntity.USER,
+        entityId: userId,
+        metadata: { assignedRoleIds: roleIds }
+    });
 }
 
 /**
@@ -150,7 +181,7 @@ export async function setupTenantDefaultRoles(tenantId: string): Promise<void> {
         'gis:import',
         'gis:export'
     ];
-    await setRolePermissions(adminRole.id, allPerms);
+    await setRolePermissions(adminRole.id, allPerms, tenantId);
 
     // 2. Editor Role
     const editorRole = await createTenantRole(tenantId, 'Editor');
@@ -160,7 +191,7 @@ export async function setupTenantDefaultRoles(tenantId: string): Promise<void> {
         'layers:view',
         'gis:import'
     ];
-    await setRolePermissions(editorRole.id, editorPerms);
+    await setRolePermissions(editorRole.id, editorPerms, tenantId);
 
     // 3. Viewer Role
     const viewerRole = await createTenantRole(tenantId, 'Viewer');
@@ -168,7 +199,7 @@ export async function setupTenantDefaultRoles(tenantId: string): Promise<void> {
         'dashboard:view',
         'layers:view'
     ];
-    await setRolePermissions(viewerRole.id, viewerPerms);
+    await setRolePermissions(viewerRole.id, viewerPerms, tenantId);
 }
 
 /**
@@ -191,7 +222,7 @@ export async function updateRole(roleId: string, name: string): Promise<void> {
 /**
  * Delete a role (if not isSystem)
  */
-export async function deleteRole(roleId: string): Promise<{ success: boolean; message?: string }> {
+export async function deleteRole(roleId: string, tenantId: string, userId?: string): Promise<{ success: boolean; message?: string }> {
     const [role] = await db.select().from(roles).where(eq(roles.id, roleId)).limit(1);
 
     if (!role) return { success: false, message: 'Role not found' };
@@ -205,6 +236,16 @@ export async function deleteRole(roleId: string): Promise<{ success: boolean; me
 
     // 3. Delete role
     await db.delete(roles).where(eq(roles.id, roleId));
+
+    // Audit log
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.DELETE,
+        entity: AuditEntity.ROLE,
+        entityId: roleId,
+        metadata: { name: role.name }
+    });
 
     return { success: true };
 }

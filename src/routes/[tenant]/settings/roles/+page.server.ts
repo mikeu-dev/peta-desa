@@ -56,13 +56,13 @@ export const actions: Actions = {
 
         if (!tenant) throw error(404, 'Tenant not found');
 
-        const newRole = await rbac.createTenantRole(tenant.id, name);
-        await rbac.setRolePermissions(newRole.id, permissionCodes);
+        const newRole = await rbac.createTenantRole(tenant.id, name, locals.user.id);
+        await rbac.setRolePermissions(newRole.id, permissionCodes, tenant.id, locals.user.id);
 
         return { success: true, message: 'Role created successfully' };
     },
 
-    update: async ({ request, locals }) => {
+    update: async ({ request, params, locals }) => {
         if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
 
         const formData = await request.formData();
@@ -70,19 +70,35 @@ export const actions: Actions = {
         const name = formData.get('name') as string;
         const permissionCodes = formData.getAll('permissions') as string[];
 
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
         await rbac.updateRole(roleId, name);
-        await rbac.setRolePermissions(roleId, permissionCodes);
+        await rbac.setRolePermissions(roleId, permissionCodes, tenant.id, locals.user.id);
 
         return { success: true, message: 'Role updated successfully' };
     },
 
-    delete: async ({ request, locals }) => {
+    delete: async ({ request, params, locals }) => {
         if (!locals.user?.permissions.includes('users:manage')) throw error(403, 'Forbidden');
 
         const formData = await request.formData();
         const roleId = formData.get('roleId') as string;
 
-        const result = await rbac.deleteRole(roleId);
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
+        const result = await rbac.deleteRole(roleId, tenant.id, locals.user.id);
         if (!result.success) {
             return { success: false, message: result.message };
         }

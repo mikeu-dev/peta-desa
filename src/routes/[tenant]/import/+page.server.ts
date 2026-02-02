@@ -33,7 +33,8 @@ export const load: PageServerLoad = async ({ parent }) => {
 };
 
 export const actions: Actions = {
-    import: async ({ request, params }) => {
+    import: async ({ request, params, locals }) => {
+        if (!locals.user) throw fail(401, { message: 'Unauthorized' });
         const tenant = await getTenantBySlug(params.tenant);
         if (!tenant) {
             return fail(404, { message: 'Tenant not found' });
@@ -75,7 +76,7 @@ export const actions: Actions = {
                 return fail(400, { message: 'Layer name is required' });
             }
 
-            const result = await createLayerFromGeoJSON(tenant.id, layerName, geojsonData);
+            const result = await createLayerFromGeoJSON(tenant.id, layerName, geojsonData, locals.user.id);
 
             if (!result.success) {
                 return fail(400, { message: result.error });
@@ -92,7 +93,7 @@ export const actions: Actions = {
                 return fail(400, { message: 'Please select a layer' });
             }
 
-            const result = await importGeoJSON(tenant.id, layerId, geojsonData, { replace });
+            const result = await importGeoJSON(tenant.id, layerId, geojsonData, locals.user.id, { replace });
 
             if (!result.success) {
                 return fail(400, { message: result.errors.join(', ') });

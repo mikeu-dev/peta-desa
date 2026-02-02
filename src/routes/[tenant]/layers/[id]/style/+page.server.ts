@@ -52,8 +52,16 @@ export const actions: Actions = {
 
         if (!layer) throw error(404, 'Layer not found');
 
+        const [tenant] = await db
+            .select()
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
+            .limit(1);
+
+        if (!tenant) throw error(404, 'Tenant not found');
+
         // 1. Update style in database
-        await gisService.updateLayerStyle(layer.id, style);
+        await gisService.updateLayerStyle(layer.id, style, tenant.id, locals.user.id);
 
         // 2. Generate SLD
         const sldContent = gisService.generateSLD(layer.slug, layer.geometryType, style);

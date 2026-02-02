@@ -7,6 +7,7 @@ import { db } from '$lib/server/db';
 import { mapLayers, mapFeatures, tenants } from '$lib/server/db/schema';
 import { eq, sql } from 'drizzle-orm';
 import { canAddFeatures, updateTenantUsage } from './usage';
+import { logAction, AuditAction, AuditEntity } from './audit';
 
 interface GeoJSONFeature {
     type: 'Feature';
@@ -90,6 +91,7 @@ export async function importGeoJSON(
     tenantId: string,
     layerId: string,
     data: unknown,
+    userId?: string,
     options: { replace?: boolean } = {}
 ): Promise<ImportResult> {
     const result: ImportResult = {
@@ -173,6 +175,20 @@ export async function importGeoJSON(
     // Update usage
     await updateTenantUsage(tenantId);
 
+    // Audit log
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.IMPORT,
+        entity: AuditEntity.LAYER,
+        entityId: layerId,
+        metadata: {
+            featuresImported: result.imported,
+            featuresSkipped: result.skipped,
+            replace: options.replace
+        }
+    });
+
     result.success = result.imported > 0;
     return result;
 }
@@ -226,7 +242,8 @@ export async function exportLayerAsGeoJSON(
 export async function createLayerFromGeoJSON(
     tenantId: string,
     name: string,
-    data: unknown
+    data: unknown,
+    userId?: string
 ): Promise<{ success: boolean; layerId?: string; importResult?: ImportResult; error?: string }> {
     // Validate GeoJSON
     const validation = validateGeoJSON(data);
@@ -263,12 +280,23 @@ export async function createLayerFromGeoJSON(
             name,
             slug,
             geometryType: layerGeomType,
-            isPublic: false
+            isPublic: false,
+            createdBy: userId
         })
         .returning();
 
+    // Audit log for layer creation
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.CREATE,
+        entity: AuditEntity.LAYER,
+        entityId: newLayer.id,
+        metadata: { name, geometryType: layerGeomType }
+    });
+
     // Import features
-    const importResult = await importGeoJSON(tenantId, newLayer.id, data);
+    const importResult = await importGeoJSON(tenantId, newLayer.id, data, userId);
 
     return {
         success: true,
@@ -279,11 +307,21 @@ export async function createLayerFromGeoJSON(
 /**
  * Update layer styling
  */
-export async function updateLayerStyle(layerId: string, style: any) {
+export async function updateLayerStyle(layerId: string, style: any, tenantId: string, userId?: string) {
     await db
         .update(mapLayers)
         .set({ style })
         .where(eq(mapLayers.id, layerId));
+
+    // Audit log
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.STYLE_UPDATE,
+        entity: AuditEntity.LAYER,
+        entityId: layerId,
+        metadata: { style }
+    });
 }
 
 /**
