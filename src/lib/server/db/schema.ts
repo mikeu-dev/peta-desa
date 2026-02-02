@@ -344,7 +344,6 @@ export const auditLogs = pgTable('audit_logs', {
 });
 
 // --- API & INTEGRATIONS ---
-
 export const apiKeys = pgTable('api_keys', {
 	id: uuid('id').defaultRandom().primaryKey(),
 	tenantId: uuid('tenant_id')
@@ -390,3 +389,46 @@ export const webhookLogs = pgTable('webhook_logs', {
 }, (t) => [
 	index('webhook_logs_webhook_id_idx').on(t.webhookId)
 ]);
+// --- BILLING & COMMERCE ---
+
+export const invoices = pgTable('invoices', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	subscriptionId: uuid('subscription_id')
+		.references(() => tenantSubscriptions.id),
+	amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+	currency: varchar('currency', { length: 3 }).default('IDR').notNull(),
+	status: varchar('status', { length: 50 }).default('pending').notNull(), // pending, paid, failed, cancelled, overdue
+	dueDate: timestamp('due_date').notNull(),
+	paidAt: timestamp('paid_at'),
+	items: jsonb('items').default([]).notNull(), // [{ description, amount }]
+	metadata: jsonb('metadata').default({}).notNull(),
+	createdAt: timestamp('created_at').defaultNow().notNull(),
+	updatedAt: timestamp('updated_at').defaultNow().notNull()
+}, (t) => [
+	index('invoices_tenant_id_idx').on(t.tenantId),
+	index('invoices_status_idx').on(t.status)
+]);
+
+export const payments = pgTable('payments', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	invoiceId: uuid('invoice_id')
+		.references(() => invoices.id)
+		.notNull(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	method: varchar('method', { length: 100 }), // credit_card, bank_transfer, ewallet
+	externalId: varchar('external_id', { length: 255 }).unique(), // Midtrans order_id/transaction_id
+	amount: numeric('amount', { precision: 12, scale: 2 }).notNull(),
+	status: varchar('status', { length: 50 }).notNull(), // pending, success, failure, settlement, cancel, expire
+	rawResponse: jsonb('raw_response'),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('payments_invoice_id_idx').on(t.invoiceId),
+	index('payments_tenant_id_idx').on(t.tenantId),
+	index('payments_external_id_idx').on(t.externalId)
+]);
+

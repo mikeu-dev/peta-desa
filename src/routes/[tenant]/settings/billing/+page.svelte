@@ -1,12 +1,55 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageData } from './$types';
+	import { onMount } from 'svelte';
 
 	let { data, form }: { data: PageData; form: any } = $props();
+
+	// Midtrans Snap handling
+	$effect(() => {
+		if (form?.success && form?.snapToken) {
+			// @ts-ignore
+			window.snap.pay(form.snapToken, {
+				onSuccess: function (result: any) {
+					console.log('success', result);
+					window.location.reload();
+				},
+				onPending: function (result: any) {
+					console.log('pending', result);
+					window.location.reload();
+				},
+				onError: function (result: any) {
+					console.log('error', result);
+				},
+				onClose: function () {
+					console.log('customer closed the popup without finishing the payment');
+				}
+			});
+		}
+	});
+
+	const getStatusBadgeClass = (status: string) => {
+		switch (status.toLowerCase()) {
+			case 'paid':
+				return 'badge-success';
+			case 'pending':
+				return 'badge-warning';
+			case 'failed':
+				return 'badge-error';
+			case 'cancelled':
+				return 'badge-ghost';
+			default:
+				return 'badge-neutral';
+		}
+	};
 </script>
 
 <svelte:head>
 	<title>Billing - {data.tenant.name}</title>
+	<script
+		src="https://app.sandbox.midtrans.com/snap/snap.js"
+		data-client-key="SB-Mid-client-placeholder"
+	></script>
 </svelte:head>
 
 <div class="space-y-6">
@@ -323,6 +366,70 @@
 					</div>
 				</div>
 			{/each}
+		</div>
+	</div>
+
+	<!-- Payment History -->
+	<div class="card overflow-hidden bg-base-100 shadow-sm">
+		<div class="card-body p-0">
+			<div class="p-6 pb-2">
+				<h2 class="card-title gap-2">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						class="h-5 w-5"
+						fill="none"
+						viewBox="0 0 24 24"
+						stroke="currentColor"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+						/>
+					</svg>
+					Payment History
+				</h2>
+			</div>
+
+			<div class="overflow-x-auto">
+				<table class="table w-full table-zebra">
+					<thead>
+						<tr>
+							<th>Invoice ID</th>
+							<th>Date</th>
+							<th>Description</th>
+							<th>Amount</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.invoices as invoice}
+							<tr>
+								<td class="font-mono text-xs">{invoice.id.substring(0, 8)}...</td>
+								<td>{new Date(invoice.createdAt).toLocaleDateString()}</td>
+								<td>
+									{#each invoice.items as any[] as item}
+										<div class="text-xs">{item.description}</div>
+									{/each}
+								</td>
+								<td class="font-bold">Rp {Number(invoice.amount).toLocaleString('id-ID')}</td>
+								<td>
+									<span class="badge badge-sm {getStatusBadgeClass(invoice.status)}">
+										{invoice.status}
+									</span>
+								</td>
+							</tr>
+						{:else}
+							<tr>
+								<td colspan="5" class="text-center py-8 text-base-content/40">
+									No invoices found.
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</div>
 	</div>
 

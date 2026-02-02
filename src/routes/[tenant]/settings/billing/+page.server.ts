@@ -4,7 +4,10 @@ import { db } from '$lib/server/db';
 import { tenants } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';
 import { getTenantUsage } from '$lib/server/services/usage';
-import { getAllPlans, getTenantSubscription, upgradePlan } from '$lib/server/services/billing';
+import { getAllPlans, getTenantSubscription } from '$lib/server/services/billing';
+import { getTenantInvoices, generateSubscriptionInvoice } from '$lib/server/services/invoicing';
+import { createSnapToken } from '$lib/server/services/payments';
+
 
 async function getTenantBySlug(slug: string) {
     const [tenant] = await db
@@ -18,17 +21,20 @@ async function getTenantBySlug(slug: string) {
 export const load: PageServerLoad = async ({ parent }) => {
     const { tenant } = await parent();
 
-    const [usage, subscription, plans] = await Promise.all([
+    const [usage, subscription, plans, invoices] = await Promise.all([
         getTenantUsage(tenant.id),
         getTenantSubscription(tenant.id),
-        getAllPlans()
+        getAllPlans(),
+        getTenantInvoices(tenant.id)
     ]);
 
     return {
         usage,
         subscription,
-        plans
+        plans,
+        invoices
     };
+
 };
 
 export const actions: Actions = {
@@ -45,12 +51,27 @@ export const actions: Actions = {
             return fail(400, { message: 'Plan ID required' });
         }
 
-        const result = await upgradePlan(tenant.id, planId);
+        try {
+            // 1. Generate Invoice
+            const invoiceId = await generateSubscriptionInvoice(tenant.id, planId);
 
-        if (!result.success) {
-            return fail(400, { message: result.message });
+            if (!invoiceId) {
+                return fail(400, { message: 'Failed to generate invoice' });
+            }
+
+            // 2. Create Midtrans Snap Token
+            const snapToken = await createSnapToken(invoiceId, tenant.id);
+
+            return {
+                success: true,
+                message: 'Silakan selesaikan pembayaran',
+                snapToken,
+                invoiceId
+            };
+        } catch (err: any) {
+            console.error('Upgrade Error:', err);
+            return fail(500, { message: err.message || 'Payment initialization failed' });
         }
 
-        return { success: true, message: 'Plan upgraded successfully' };
     }
 };
