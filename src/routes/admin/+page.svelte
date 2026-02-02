@@ -3,12 +3,12 @@
 
 	let { data }: { data: PageServerData } = $props();
 
-	const stats = [
+	const stats = $derived([
 		{ label: 'Total Tenants', value: data.stats.tenants, icon: '🏢', color: '#3b82f6' },
 		{ label: 'Total Users', value: data.stats.users, icon: '👥', color: '#10b981' },
 		{ label: 'Total Layers', value: data.stats.layers, icon: '🗺️', color: '#f59e0b' },
 		{ label: 'Total Features', value: data.stats.features, icon: '📍', color: '#8b5cf6' }
-	];
+	]);
 </script>
 
 <svelte:head>

@@ -4,49 +4,54 @@
 
 	let { data }: { data: PageServerData } = $props();
 	let mapContainer: HTMLDivElement;
+	let mapInstance: any = null;
 
-	onMount(async () => {
+	onMount(() => {
 		// Dynamic import OpenLayers (browser only)
-		const { default: Map } = await import('ol/Map');
-		const { default: View } = await import('ol/View');
-		const { default: TileLayer } = await import('ol/layer/Tile');
-		const { default: ImageLayer } = await import('ol/layer/Image');
-		const { default: OSM } = await import('ol/source/OSM');
-		const { default: ImageWMS } = await import('ol/source/ImageWMS');
-		const { fromLonLat } = await import('ol/proj');
+		(async () => {
+			const { default: Map } = await import('ol/Map');
+			const { default: View } = await import('ol/View');
+			const { default: TileLayer } = await import('ol/layer/Tile');
+			const { default: ImageLayer } = await import('ol/layer/Image');
+			const { default: OSM } = await import('ol/source/OSM');
+			const { default: ImageWMS } = await import('ol/source/ImageWMS');
+			const { fromLonLat } = await import('ol/proj');
 
-		// Base map layer
-		const baseLayer = new TileLayer({
-			source: new OSM()
-		});
+			// Base map layer
+			const baseLayer = new TileLayer({
+				source: new OSM()
+			});
 
-		// Create WMS layers from published layers
-		const wmsLayers = data.layers
-			.filter((l) => l.wmsUrl)
-			.map(
-				(layer) =>
-					new ImageLayer({
-						source: new ImageWMS({
-							url: layer.wmsUrl!,
-							params: { LAYERS: layer.layerName, TILED: true },
-							serverType: 'geoserver'
-						}),
-						visible: true
-					})
-			);
+			// Create WMS layers from published layers
+			const wmsLayers = data.layers
+				.filter((l) => l.wmsUrl)
+				.map(
+					(layer) =>
+						new ImageLayer({
+							source: new ImageWMS({
+								url: layer.wmsUrl!,
+								params: { LAYERS: layer.layerName, TILED: true },
+								serverType: 'geoserver'
+							}),
+							visible: true
+						})
+				);
 
-		// Initialize map
-		const map = new Map({
-			target: mapContainer,
-			layers: [baseLayer, ...wmsLayers],
-			view: new View({
-				center: fromLonLat([117.0, -2.5]), // Indonesia center
-				zoom: 5
-			})
-		});
+			// Initialize map
+			mapInstance = new Map({
+				target: mapContainer,
+				layers: [baseLayer, ...wmsLayers],
+				view: new View({
+					center: fromLonLat([117.0, -2.5]), // Indonesia center
+					zoom: 5
+				})
+			});
+		})();
 
 		return () => {
-			map.setTarget(undefined);
+			if (mapInstance) {
+				mapInstance.setTarget(undefined);
+			}
 		};
 	});
 
