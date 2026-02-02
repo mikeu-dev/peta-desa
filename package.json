@@ -61,6 +61,7 @@
 	"dependencies": {
 		"@node-rs/argon2": "^2.0.2",
 		"ol": "^10.7.0",
-		"postgres": "^3.4.8"
+		"postgres": "^3.4.8",
+		"zod": "^4.3.6"
 	}
 }
