@@ -186,9 +186,9 @@
 
 			<!-- Import Mode -->
 			<div>
-				<label class="label">
+				<div class="label">
 					<span class="label-text font-medium">Import To</span>
-				</label>
+				</div>
 				<div class="flex gap-4">
 					<label class="flex cursor-pointer items-center gap-2">
 						<input

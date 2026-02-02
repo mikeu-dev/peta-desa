@@ -276,3 +276,88 @@ export async function createLayerFromGeoJSON(
         importResult
     };
 }
+/**
+ * Update layer styling
+ */
+export async function updateLayerStyle(layerId: string, style: any) {
+    await db
+        .update(mapLayers)
+        .set({ style })
+        .where(eq(mapLayers.id, layerId));
+}
+
+/**
+ * Generate SLD XML for a layer based on its style and geometry type
+ */
+export function generateSLD(layerName: string, geometryType: string, style: any): string {
+    const fill = style.fill || '#3b82f6';
+    const stroke = style.stroke || '#2563eb';
+    const strokeWidth = style.strokeWidth || 2;
+    const opacity = style.opacity || 0.7;
+    const pointSize = style.pointSize || 6;
+
+    let symbolizer = '';
+
+    if (geometryType.includes('POINT')) {
+        symbolizer = `
+          <PointSymbolizer>
+            <Graphic>
+              <Mark>
+                <WellKnownName>circle</WellKnownName>
+                <Fill>
+                  <CssParameter name="fill">${fill}</CssParameter>
+                  <CssParameter name="fill-opacity">${opacity}</CssParameter>
+                </Fill>
+                <Stroke>
+                  <CssParameter name="stroke">${stroke}</CssParameter>
+                  <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+                </Stroke>
+              </Mark>
+              <Size>${pointSize}</Size>
+            </Graphic>
+          </PointSymbolizer>`;
+    } else if (geometryType.includes('LINE')) {
+        symbolizer = `
+          <LineSymbolizer>
+            <Stroke>
+              <CssParameter name="stroke">${stroke}</CssParameter>
+              <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+              <CssParameter name="stroke-opacity">${opacity}</CssParameter>
+            </Stroke>
+          </LineSymbolizer>`;
+    } else {
+        // Default to Polygon
+        symbolizer = `
+          <PolygonSymbolizer>
+            <Fill>
+              <CssParameter name="fill">${fill}</CssParameter>
+              <CssParameter name="fill-opacity">${opacity}</CssParameter>
+            </Fill>
+            <Stroke>
+              <CssParameter name="stroke">${stroke}</CssParameter>
+              <CssParameter name="stroke-width">${strokeWidth}</CssParameter>
+            </Stroke>
+          </PolygonSymbolizer>`;
+    }
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<StyledLayerDescriptor version="1.0.0" 
+  xsi:schemaLocation="http://www.opengis.net/sld StyledLayerDescriptor.xsd" 
+  xmlns="http://www.opengis.net/sld" 
+  xmlns:ogc="http://www.opengis.net/ogc" 
+  xmlns:xlink="http://www.w3.org/1999/xlink" 
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <NamedLayer>
+    <Name>${layerName}</Name>
+    <UserStyle>
+      <Title>Default Style</Title>
+      <FeatureTypeStyle>
+        <Rule>
+          <Name>Rule 1</Name>
+          ${symbolizer}
+        </Rule>
+      </FeatureTypeStyle>
+    </UserStyle>
+  </NamedLayer>
+</StyledLayerDescriptor>`;
+}

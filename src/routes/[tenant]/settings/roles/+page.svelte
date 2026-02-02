@@ -71,7 +71,11 @@
 								</p>
 							</div>
 							<div class="dropdown dropdown-end">
-								<div tabindex="0" role="button" class="btn btn-circle btn-ghost btn-sm">
+								<button
+									type="button"
+									class="btn btn-circle btn-ghost btn-sm"
+									aria-label="Role Actions"
+								>
 									<svg
 										xmlns="http://www.w3.org/2000/svg"
 										class="h-5 w-5"
@@ -86,9 +90,8 @@
 											d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
 										/>
 									</svg>
-								</div>
+								</button>
 								<ul
-									tabindex="0"
 									class="dropdown-content menu z-[10] w-52 rounded-box border border-base-200 bg-base-100 p-2 shadow"
 								>
 									<li>

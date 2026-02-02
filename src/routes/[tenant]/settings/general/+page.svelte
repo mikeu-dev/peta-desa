@@ -107,9 +107,9 @@
 						value={data.tenantDetails.slug}
 						disabled
 					/>
-					<label class="label">
+					<div class="label">
 						<span class="label-text-alt text-base-content/60">Cannot be changed</span>
-					</label>
+					</div>
 				</div>
 
 				<div class="form-control">
@@ -124,9 +124,9 @@
 						value={data.tenantDetails.domain || ''}
 						placeholder="maps.example.com"
 					/>
-					<label class="label">
+					<div class="label">
 						<span class="label-text-alt text-base-content/60">Optional custom domain</span>
-					</label>
+					</div>
 				</div>
 
 				<div class="form-control">

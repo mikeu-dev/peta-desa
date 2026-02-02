@@ -192,6 +192,13 @@ export const mapLayers = pgTable('map_layers', {
 	isVersioned: boolean('is_versioned').default(true).notNull(),
 	isLocked: boolean('is_locked').default(false).notNull(),
 	createdBy: uuid('created_by').references(() => users.id),
+	style: jsonb('style').default({
+		fill: '#3b82f6',
+		stroke: '#2563eb',
+		strokeWidth: 2,
+		opacity: 0.7,
+		pointSize: 6
+	}).notNull(),
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	deletedAt: timestamp('deleted_at')
 });
@@ -205,7 +212,7 @@ export const mapFeatures = pgTable(
 		layerId: uuid('layer_id')
 			.references(() => mapLayers.id)
 			.notNull(),
-		geom: geometry('geom', { srid: 4326 }).notNull(),
+		geom: geometry('geom', { type: 'geometry', srid: 4326 }).notNull(),
 		properties: jsonb('properties').default({}).notNull(), // JSONB Optimization
 		currentVersion: integer('current_version').default(1).notNull(),
 		createdBy: uuid('created_by').references(() => users.id),

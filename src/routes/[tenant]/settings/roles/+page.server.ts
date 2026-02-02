@@ -50,8 +50,8 @@ export const actions: Actions = {
 
         const [tenant] = await db
             .select()
-            .from(rbac.tenants)
-            .where(eq(rbac.tenants.slug, params.tenant))
+            .from(tenants)
+            .where(eq(tenants.slug, params.tenant))
             .limit(1);
 
         if (!tenant) throw error(404, 'Tenant not found');
