@@ -1,13 +1,57 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { PageServerData } from './$types';
+	import type { PageData } from './$types';
+	import {
+		Globe,
+		Layers,
+		Info,
+		X,
+		Search,
+		ChevronRight,
+		ArrowRight,
+		Building2,
+		LocateFixed
+	} from 'lucide-svelte';
 
-	let { data }: { data: PageServerData } = $props();
+	let { data }: { data: PageData } = $props();
 	let mapContainer: HTMLDivElement;
+	let popupElement: HTMLDivElement;
 	let mapInstance: any = null;
+	let popupInstance: any = null;
+
+	let selectedFeature = $state<any>(null);
+	let isPopupOpen = $state(false);
+	let layerVisibility = $state<Record<string, boolean>>({});
+	let searchQuery = $state('');
+
+	// Group layers by tenant for organized display
+	const layersByTenant = $derived(
+		data.layers.reduce(
+			(acc, layer) => {
+				if (!acc[layer.tenantId]) {
+					acc[layer.tenantId] = {
+						name: layer.tenantName,
+						slug: layer.tenantSlug,
+						logo: layer.tenantLogo,
+						layers: []
+					};
+				}
+				acc[layer.tenantId].layers.push(layer);
+				return acc;
+			},
+			{} as Record<string, any>
+		)
+	);
+
+	const filteredTenants = $derived(
+		Object.entries(layersByTenant).filter(
+			([_, tenant]: [string, any]) =>
+				tenant.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+				tenant.layers.some((l: any) => l.name.toLowerCase().includes(searchQuery.toLowerCase()))
+		)
+	);
 
 	onMount(() => {
-		// Dynamic import OpenLayers (browser only)
 		(async () => {
 			const { default: Map } = await import('ol/Map');
 			const { default: View } = await import('ol/View');
@@ -16,244 +60,300 @@
 			const { default: OSM } = await import('ol/source/OSM');
 			const { default: ImageWMS } = await import('ol/source/ImageWMS');
 			const { fromLonLat } = await import('ol/proj');
+			const { default: Overlay } = await import('ol/Overlay');
 
-			// Base map layer
-			const baseLayer = new TileLayer({
-				source: new OSM()
+			const baseLayer = new TileLayer({ source: new OSM() });
+
+			const wmsLayers = data.layers.map(
+				(layer) =>
+					new ImageLayer({
+						source: new ImageWMS({
+							url: layer.wmsUrl!,
+							params: { LAYERS: layer.layerName, TILED: true },
+							serverType: 'geoserver',
+							crossOrigin: 'anonymous'
+						}),
+						properties: { id: layer.id },
+						visible: true
+					})
+			);
+
+			popupInstance = new Overlay({
+				element: popupElement,
+				autoPan: { animation: { duration: 250 } }
 			});
 
-			// Create WMS layers from published layers
-			const wmsLayers = data.layers
-				.filter((l) => l.wmsUrl)
-				.map(
-					(layer) =>
-						new ImageLayer({
-							source: new ImageWMS({
-								url: layer.wmsUrl!,
-								params: { LAYERS: layer.layerName, TILED: true },
-								serverType: 'geoserver'
-							}),
-							visible: true
-						})
-				);
-
-			// Initialize map
 			mapInstance = new Map({
 				target: mapContainer,
 				layers: [baseLayer, ...wmsLayers],
+				overlays: [popupInstance],
 				view: new View({
 					center: fromLonLat([117.0, -2.5]), // Indonesia center
 					zoom: 5
 				})
 			});
+
+			mapInstance.on('singleclick', async (evt: any) => {
+				const viewResolution = mapInstance.getView().getResolution();
+				const layers = mapInstance.getLayers().getArray().reverse();
+				const topLayer = layers.find((l: any) => l instanceof ImageLayer && l.getVisible());
+
+				if (topLayer) {
+					const url = topLayer
+						.getSource()
+						.getFeatureInfoUrl(evt.coordinate, viewResolution, 'EPSG:3857', {
+							INFO_FORMAT: 'application/json'
+						});
+
+					if (url) {
+						try {
+							const response = await fetch(url);
+							const result = await response.json();
+							if (result.features && result.features.length > 0) {
+								selectedFeature = result.features[0].properties;
+								isPopupOpen = true;
+								popupInstance.setPosition(evt.coordinate);
+							} else {
+								isPopupOpen = false;
+							}
+						} catch (err) {
+							console.error(err);
+							isPopupOpen = false;
+						}
+					}
+				} else {
+					isPopupOpen = false;
+				}
+			});
 		})();
 
 		return () => {
-			if (mapInstance) {
-				mapInstance.setTarget(undefined);
-			}
+			if (mapInstance) mapInstance.setTarget(undefined);
 		};
 	});
 
-	let layerVisibility = $state<Record<string, boolean>>({});
-
 	function toggleLayer(layerId: string) {
-		layerVisibility[layerId] = !layerVisibility[layerId];
+		const visible = !(layerVisibility[layerId] !== false);
+		layerVisibility[layerId] = visible;
+		if (mapInstance) {
+			const layer = mapInstance
+				.getLayers()
+				.getArray()
+				.find((l: any) => l.get('id') === layerId);
+			if (layer) layer.setVisible(visible);
+		}
+	}
+
+	function resetView() {
+		if (mapInstance) {
+			const { fromLonLat } = require('ol/proj');
+			mapInstance.getView().animate({
+				center: fromLonLat([117.0, -2.5]),
+				zoom: 5,
+				duration: 800
+			});
+		}
 	}
 </script>
 
 <svelte:head>
-	<title>Peta Desa - Public Map</title>
+	<title>Global Explorer - PetaDesa</title>
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v8.2.0/ol.css" />
 </svelte:head>
 
 <div class="drawer h-screen lg:drawer-open">
 	<input id="map-drawer" type="checkbox" class="drawer-toggle" />
 
-	<!-- Map Container -->
-	<div class="drawer-content flex flex-col">
-		<!-- Mobile navbar -->
-		<div class="navbar bg-base-100 shadow-sm lg:hidden">
-			<div class="flex-none">
-				<label for="map-drawer" class="drawer-button btn btn-square btn-ghost">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						fill="none"
-						viewBox="0 0 24 24"
-						class="inline-block h-5 w-5 stroke-current"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M4 6h16M4 12h16M4 18h16"
-						/>
-					</svg>
+	<!-- Main Map View -->
+	<div class="relative drawer-content flex flex-col overflow-hidden bg-base-300">
+		<!-- Simple Glass Navbar -->
+		<div
+			class="navbar absolute top-4 right-4 left-4 z-20 w-auto rounded-2xl border border-white/20 bg-base-100/60 shadow-lg backdrop-blur-md transition-all"
+		>
+			<div class="flex-none lg:hidden">
+				<label for="map-drawer" class="btn btn-square text-primary btn-ghost">
+					<Layers class="size-6" />
 				</label>
 			</div>
-			<div class="flex-1">
-				<span class="text-xl font-bold">Peta Desa</span>
+			<div class="flex-1 px-4">
+				<a href="/" class="flex items-center gap-2 text-lg leading-none font-bold">
+					<div class="rounded-md bg-primary p-1 text-primary-content">
+						<Globe class="size-5" />
+					</div>
+					<span>Peta<span class="text-primary italic">Desa</span> Explorer</span>
+				</a>
+			</div>
+			<div class="flex-none gap-2 px-2">
+				<button class="btn btn-circle btn-ghost btn-sm" onclick={resetView}>
+					<LocateFixed class="size-4" />
+				</button>
+				<div class="h-6 w-px bg-base-content/10"></div>
+				<a href="/register" class="btn rounded-full px-6 btn-sm btn-primary">Daftar Desa</a>
 			</div>
 		</div>
 
-		<!-- Map -->
-		<div class="flex-1" bind:this={mapContainer}></div>
+		<!-- Map Container -->
+		<div class="h-full w-full" bind:this={mapContainer}></div>
+
+		<!-- Popup -->
+		<div bind:this={popupElement} class="pointer-events-auto absolute">
+			{#if isPopupOpen && selectedFeature}
+				<div
+					class="animate-in fade-in slide-in-from-bottom-2 card min-w-[280px] overflow-hidden border border-base-200 bg-base-100 shadow-2xl duration-300"
+				>
+					<div class="flex items-center justify-between bg-primary p-3 text-primary-content">
+						<div class="flex items-center gap-2">
+							<Info class="size-4" />
+							<span class="text-[10px] font-black tracking-widest uppercase">Detail Informasi</span>
+						</div>
+						<button
+							class="btn btn-circle text-white btn-ghost btn-xs"
+							onclick={() => (isPopupOpen = false)}
+						>
+							<X class="size-4" />
+						</button>
+					</div>
+					<div class="max-h-[300px] overflow-y-auto p-4">
+						<table class="table table-xs">
+							<tbody>
+								{#each Object.entries(selectedFeature) as [key, value]}
+									{#if !['bbox', 'geom', 'id'].includes(key)}
+										<tr>
+											<th class="text-[10px] font-medium capitalize opacity-50"
+												>{key.replace(/_/g, ' ')}</th
+											>
+											<td class="text-xs font-bold">{value}</td>
+										</tr>
+									{/if}
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			{/if}
+		</div>
 	</div>
 
-	<!-- Sidebar -->
+	<!-- Sidebar Explorer -->
 	<div class="drawer-side z-40">
 		<label for="map-drawer" aria-label="close sidebar" class="drawer-overlay"></label>
-		<aside class="flex min-h-screen w-72 flex-col border-r border-base-300 bg-base-100">
-			<!-- Header -->
-			<div class="border-b border-base-300 p-6">
-				<div class="flex items-center gap-3">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						class="h-8 w-8 text-primary"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-						/>
-					</svg>
-					<div>
-						<h1 class="text-xl font-bold">Peta Desa</h1>
-						<p class="text-xs text-base-content/60">Interactive Village Map</p>
-					</div>
+		<aside class="flex h-full w-85 flex-col border-r border-base-300 bg-base-100 shadow-2xl">
+			<!-- Sidebar Header -->
+			<div class="space-y-4 p-6">
+				<h2 class="text-2xl font-black tracking-tight">Eksplorasi</h2>
+				<p class="text-xs leading-relaxed font-medium text-base-content/60">
+					Temukan dan jelajahi data spasial dari seluruh tenant PetaDesa di Indonesia.
+				</p>
+
+				<div class="group relative">
+					<Search
+						class="absolute top-1/2 left-3 size-4 -translate-y-1/2 opacity-30 transition-colors group-focus-within:text-primary"
+					/>
+					<input
+						bind:value={searchQuery}
+						type="text"
+						placeholder="Cari desa atau layer..."
+						class="input-bordered input w-full rounded-2xl border-none bg-base-200 pl-10 focus:bg-base-100 focus:shadow-inner"
+					/>
 				</div>
 			</div>
 
-			<!-- Layers Panel -->
-			<div class="flex-1 overflow-y-auto p-4">
-				<h2
-					class="mb-3 flex items-center gap-2 text-xs font-semibold tracking-wider text-base-content/60 uppercase"
-				>
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-						/>
-					</svg>
-					Layers
-				</h2>
+			<!-- Tenant & Layer List -->
+			<div class="flex-1 space-y-8 overflow-y-auto px-6 py-2">
+				{#each filteredTenants as [tenantId, tenant]}
+					<div class="space-y-4">
+						<div class="flex items-center justify-between">
+							<div class="flex items-center gap-3">
+								<div class="avatar">
+									<div class="flex h-8 w-8 items-center justify-center rounded-lg bg-base-200 p-1">
+										{#if tenant.logo}
+											<img src={tenant.logo} alt={tenant.name} />
+										{:else}
+											<Building2 class="size-4 opacity-40" />
+										{/if}
+									</div>
+								</div>
+								<div class="min-w-0">
+									<p class="truncate text-sm font-black">{tenant.name}</p>
+									<a
+										href="/{tenant.slug}/map"
+										class="flex items-center gap-1 text-[9px] font-bold tracking-tighter text-primary uppercase hover:underline"
+									>
+										Buka Portal Desa <ArrowRight class="size-2" />
+									</a>
+								</div>
+							</div>
+						</div>
 
-				{#if data.layers.length === 0}
-					<p class="text-sm text-base-content/60">No public layers available</p>
-				{:else}
-					<div class="space-y-1">
-						{#each data.layers as layer}
-							<label
-								class="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-base-200"
-							>
-								<input
-									type="checkbox"
-									class="checkbox checkbox-sm checkbox-primary"
-									checked={layerVisibility[layer.id] !== false}
-									onchange={() => toggleLayer(layer.id)}
-								/>
-								{#if layer.geometryType === 'POINT' || layer.geometryType === 'MULTIPOINT'}
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										class="h-4 w-4 text-info"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke="currentColor"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
-											d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-										/>
-									</svg>
-								{:else if layer.geometryType === 'LINESTRING' || layer.geometryType === 'MULTILINESTRING'}
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										class="h-4 w-4 text-warning"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke="currentColor"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
-											d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-										/>
-									</svg>
-								{:else}
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										class="h-4 w-4 text-primary"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke="currentColor"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											stroke-width="2"
-											d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6z"
-										/>
-									</svg>
-								{/if}
-								<span class="text-sm">{layer.name}</span>
-							</label>
-						{/each}
+						<div class="grid grid-cols-1 gap-2 pl-2">
+							{#each tenant.layers as layer}
+								{@const isVisible = layerVisibility[layer.id] !== false}
+								<button
+									onclick={() => toggleLayer(layer.id)}
+									class="flex items-center justify-between rounded-2xl border p-3 transition-all duration-300 {isVisible
+										? 'border-primary/20 bg-base-200 shadow-sm'
+										: 'border-transparent opacity-50 hover:opacity-100'}"
+								>
+									<div class="flex min-w-0 items-center gap-3">
+										<div
+											class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+											style="
+												background-color: {isVisible ? (layer.style as any)?.fill || '#3b82f620' : 'transparent'};
+												border-color: {(layer.style as any)?.stroke || '#3b82f6'};
+												border-width: 1px;
+											"
+										>
+											<span
+												class="text-[9px] font-black"
+												style="color: {(layer.style as any)?.stroke || '#3b82f6'}"
+											>
+												{layer.geometryType.charAt(0)}
+											</span>
+										</div>
+
+										<span class="truncate text-xs leading-none font-bold">{layer.name}</span>
+									</div>
+									<div class="ml-2 flex-none">
+										<div
+											class="h-2 w-2 rounded-full {isVisible
+												? 'bg-primary shadow-[0_0_8px_oklch(var(--p))]'
+												: 'bg-base-content/20'}"
+										></div>
+									</div>
+								</button>
+							{/each}
+						</div>
 					</div>
-				{/if}
+				{:else}
+					<div class="py-20 text-center space-y-4 opacity-30">
+						<Search class="size-12 mx-auto stroke-1" />
+						<p class="text-sm font-medium italic">Tidak ditemukan desa atau layer yang sesuai</p>
+					</div>
+				{/each}
 			</div>
 
-			<!-- Footer -->
-			<div class="border-t border-base-300 p-4">
-				<a href="/admin" class="btn w-full gap-2 btn-ghost btn-sm">
-					<svg
-						xmlns="http://www.w3.org/2000/svg"
-						class="h-4 w-4"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-					>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-						/>
-						<path
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							stroke-width="2"
-							d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-						/>
-					</svg>
-					Admin Panel
-				</a>
+			<!-- Sidebar Footer -->
+			<div class="border-t border-base-200 p-6">
+				<div
+					class="flex items-center justify-between text-[10px] font-bold tracking-widest uppercase opacity-30"
+				>
+					<span>Open Data Indonesia</span>
+					<div class="flex gap-2">
+						<div class="h-1 w-1 rounded-full bg-current"></div>
+						<div class="h-1 w-1 rounded-full bg-current"></div>
+						<div class="h-1 w-1 rounded-full bg-current"></div>
+					</div>
+				</div>
 			</div>
 		</aside>
 	</div>
 </div>
 
 <style>
-	:global(.ol-control button) {
-		background: oklch(var(--b1)) !important;
-		color: oklch(var(--bc)) !important;
+	:global(.ol-control) {
+		display: none !important;
 	}
-
-	:global(.ol-control button:hover) {
-		background: oklch(var(--b2)) !important;
+	:global(.ol-viewport) {
+		cursor: crosshair;
 	}
 </style>

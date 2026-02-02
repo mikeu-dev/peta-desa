@@ -11,7 +11,7 @@ const featureSchema = z.object({
         type: z.string(),
         coordinates: z.any()
     }),
-    properties: z.record(z.any()).optional().default({})
+    properties: z.record(z.string(), z.any()).optional().default({})
 });
 
 /**

@@ -22,6 +22,7 @@ export const load: PageServerLoad = async ({ params }) => {
             slug: mapLayers.slug,
             geometryType: mapLayers.geometryType,
             isPublic: mapLayers.isPublic,
+            style: mapLayers.style,
             workspaceName: geoserverWorkspaces.name
         })
         .from(mapLayers)
