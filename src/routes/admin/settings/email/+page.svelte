@@ -19,8 +19,76 @@
 			</svg>
 		</a>
 		<div>
-			<h1 class="text-2xl font-bold">Email Settings</h1>
-			<p class="text-sm text-base-content/60">Configure SMTP and email notifications</p>
+			<h1 class="text-2xl font-bold">Email Configuration</h1>
+			<p class="text-sm text-base-content/60">SMTP settings for outgoing mail</p>
+		</div>
+	</div>
+
+	<div class="card border border-base-200 bg-base-100 shadow-sm lg:w-2/3">
+		<div class="card-body">
+			<h2 class="mb-4 card-title border-b border-base-200 pb-2 text-base">SMTP Server</h2>
+
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<div class="form-control col-span-2 md:col-span-1">
+					<label class="label" for="smtp_host">
+						<span class="label-text font-bold">SMTP Host</span>
+					</label>
+					<input
+						type="text"
+						id="smtp_host"
+						placeholder="smtp.gmail.com"
+						class="input-bordered input"
+					/>
+				</div>
+				<div class="form-control col-span-2 md:col-span-1">
+					<label class="label" for="smtp_port">
+						<span class="label-text font-bold">Port</span>
+					</label>
+					<input type="number" id="smtp_port" placeholder="587" class="input-bordered input" />
+				</div>
+			</div>
+
+			<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+				<div class="form-control">
+					<label class="label" for="smtp_user">
+						<span class="label-text font-bold">Username / Email</span>
+					</label>
+					<input
+						type="text"
+						id="smtp_user"
+						placeholder="notifications@petadesa.id"
+						class="input-bordered input"
+					/>
+				</div>
+				<div class="form-control">
+					<label class="label" for="smtp_pass">
+						<span class="label-text font-bold">Password / App Key</span>
+					</label>
+					<input
+						type="password"
+						id="smtp_pass"
+						placeholder="••••••••"
+						class="input-bordered input"
+					/>
+				</div>
+			</div>
+
+			<div class="form-control mt-4">
+				<label class="label" for="sender_name">
+					<span class="label-text font-bold">Sender Name</span>
+				</label>
+				<input
+					type="text"
+					id="sender_name"
+					placeholder="Peta Desa Support"
+					class="input-bordered input"
+				/>
+			</div>
+
+			<div class="mt-6 card-actions flex items-center justify-end gap-2">
+				<button class="btn btn-ghost">Send Test Email</button>
+				<button class="btn btn-primary">Save Changes</button>
+			</div>
 		</div>
 	</div>
 

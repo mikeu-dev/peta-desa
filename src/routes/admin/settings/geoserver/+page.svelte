@@ -19,19 +19,6 @@
 			</svg>
 		</a>
 		<div>
-			<h1 class="text-2xl font-bold">GeoServer Settings</h1>
-			<p class="text-sm text-base-content/60">Manage GeoServer connection and workspaces</p>
-		</div>
-	</div>
-
-	<div class="card bg-base-100 shadow-sm">
-		<div class="card-body">
-			<div class="alert alert-info">
-				<svg
-					xmlns="http://www.w3.org/2000/svg"
-					fill="none"
-					viewBox="0 0 24 24"
-					class="h-6 w-6 shrink-0 stroke-current"
 					><path
 						stroke-linecap="round"
 						stroke-linejoin="round"

@@ -8,13 +8,16 @@
 		<p class="text-base-content/60">System configuration</p>
 	</div>
 
-	<div class="grid grid-cols-1 gap-6 md:grid-cols-2">
-		<div class="card bg-base-100 shadow-sm">
+	<div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+		<a
+			href="/admin/settings/general"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -34,19 +37,21 @@
 					</svg>
 					General Settings
 				</h2>
-				<p class="text-base-content/60">Configure general system settings.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/general" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Configure general system settings like app name and support email.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/geoserver"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -60,19 +65,21 @@
 					</svg>
 					GeoServer
 				</h2>
-				<p class="text-base-content/60">Manage GeoServer connection and workspaces.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/geoserver" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Manage GeoServer connection parameters and workspace settings.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/email"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -86,19 +93,21 @@
 					</svg>
 					Email
 				</h2>
-				<p class="text-base-content/60">Configure email notifications.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/email" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Configure SMTP settings for system notifications and alerts.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/security"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -112,19 +121,21 @@
 					</svg>
 					Security
 				</h2>
-				<p class="text-base-content/60">Security and authentication settings.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/security" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Manage authentication policies, sessions, and security protocols.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/plans"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -138,19 +149,21 @@
 					</svg>
 					Subscription Plans
 				</h2>
-				<p class="text-base-content/60">Manage pricing plans and feature limits.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/plans" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Define pricing tiers, resource quotas, and feature availability.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/payments"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -164,19 +177,21 @@
 					</svg>
 					Payment Gateways
 				</h2>
-				<p class="text-base-content/60">Configure Midtrans and payment methods.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/payments" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Configure Midtrans integration and manage payment methods.
+				</p>
 			</div>
-		</div>
+		</a>
 
-		<div class="card bg-base-100 shadow-sm">
+		<a
+			href="/admin/settings/maintenance"
+			class="group card h-full cursor-pointer border border-base-200 bg-base-100 shadow-sm transition-all hover:-translate-y-1 hover:shadow-md"
+		>
 			<div class="card-body">
-				<h2 class="card-title gap-2">
+				<h2 class="card-title gap-2 transition-colors group-hover:text-primary">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
-						class="h-5 w-5"
+						class="h-6 w-6 text-primary"
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -196,11 +211,10 @@
 					</svg>
 					System Maintenance
 				</h2>
-				<p class="text-base-content/60">Backup database and view system logs.</p>
-				<div class="mt-4 card-actions justify-end">
-					<a href="/admin/settings/maintenance" class="btn btn-ghost btn-sm">Configure</a>
-				</div>
+				<p class="text-base-content/60">
+					Backup database, view system logs, and manage maintenance mode.
+				</p>
 			</div>
-		</div>
+		</a>
 	</div>
 </div>
