@@ -453,4 +453,28 @@ export const tenantInvitations = pgTable('tenant_invitations', {
 	index('tenant_invitations_token_idx').on(t.token)
 ]);
 
+export const publicReports = pgTable('public_reports', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	reporterName: varchar('reporter_name', { length: 255 }),
+	reporterContact: varchar('reporter_contact', { length: 255 }),
+	category: varchar('category', { length: 100 }).notNull(), // e.g., 'Infra', 'Service', 'Safety'
+	description: text('description').notNull(),
+	geom: geometry('geom', {
+		type: 'point',
+		srid: 4326
+	}).notNull(),
+	status: varchar('status', { length: 50 }).default('pending').notNull(), // pending, investigated, resolved, rejected
+	photoUrl: varchar('photo_url', { length: 500 }),
+	adminNotes: text('admin_notes'),
+	createdAt: timestamp('created_at').defaultNow().notNull(),
+	updatedAt: timestamp('updated_at').defaultNow().notNull()
+}, (t) => [
+	index('public_reports_tenant_id_idx').on(t.tenantId),
+	index('public_reports_status_idx').on(t.status)
+]);
+
+
 

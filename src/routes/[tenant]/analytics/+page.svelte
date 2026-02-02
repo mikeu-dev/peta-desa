@@ -7,7 +7,10 @@
 		HardDrive,
 		TrendingUp,
 		Users as UsersIcon,
-		ArrowRight
+		ArrowRight,
+		MessageSquare,
+		AlertTriangle,
+		Shapes
 	} from 'lucide-svelte';
 
 	let { data } = $props<{ data: PageData }>();
@@ -15,6 +18,8 @@
 	const stats = $derived(data.stats);
 	const layerStats = $derived(data.layerStats);
 	const activityTrend = $derived(data.activityTrend);
+	const reportStats = $derived(data.reportStats || []);
+	const geometryStats = $derived(data.geometryStats || []);
 
 	const storagePercentage = $derived(
 		Math.min(100, (stats.usedStorageMb / stats.maxStorageMb) * 100)
@@ -273,6 +278,85 @@
 							/>
 						</svg>
 					</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- NEW: Phase 8 Analytics Sections -->
+	<div class="grid grid-cols-1 gap-8 lg:grid-cols-2">
+		<!-- Public Reports Distribution -->
+		<div class="card border border-base-200 bg-base-100 shadow-sm">
+			<div class="card-body p-6">
+				<div class="mb-6 flex items-center justify-between">
+					<h3 class="flex items-center gap-2 text-lg font-bold">
+						<MessageSquare class="size-5 text-accent" />
+						Laporan Masyarakat
+					</h3>
+					<div class="badge badge-outline font-bold badge-accent">BY CATEGORY</div>
+				</div>
+
+				<div class="space-y-5">
+					{#each reportStats as stat}
+						<div class="space-y-1">
+							<div class="flex justify-between text-xs font-bold uppercase">
+								<span>{stat.category.replace('_', ' ')}</span>
+								<span class="opacity-60">{stat.count} Laporan</span>
+							</div>
+							<progress
+								class="progress w-full progress-accent"
+								value={stat.count}
+								max={Math.max(...reportStats.map((s: any) => s.count), 1)}
+							></progress>
+						</div>
+					{:else}
+						<div class="py-12 text-center opacity-30 italic text-sm">
+							Belum ada data laporan masuk
+						</div>
+					{/each}
+				</div>
+			</div>
+		</div>
+
+		<!-- GIS Data Composition -->
+		<div class="card border border-base-200 bg-base-100 shadow-sm">
+			<div class="card-body p-6">
+				<div class="mb-6 flex items-center justify-between">
+					<h3 class="flex items-center gap-2 text-lg font-bold">
+						<Shapes class="size-5 text-secondary" />
+						Komposisi Data Spasial
+					</h3>
+					<div class="badge badge-outline font-bold badge-secondary">BY GEOMETRY</div>
+				</div>
+
+				<div class="grid grid-cols-2 gap-4">
+					{#each geometryStats as stat}
+						<div
+							class="flex flex-col items-center justify-center rounded-2xl bg-base-200/50 p-4 text-center"
+						>
+							<div class="text-2xl font-black text-secondary">{stat.count}</div>
+							<div class="mt-1 text-[10px] font-bold uppercase opacity-60">
+								{stat.type.replace('MULTI', '')}
+							</div>
+						</div>
+					{:else}
+						<div class="col-span-2 py-12 text-center opacity-30 italic text-sm">
+							Belum ada data spasial
+						</div>
+					{/each}
+				</div>
+
+				<div class="mt-auto flex items-center gap-3 pt-6">
+					<div class="flex h-2 flex-1 overflow-hidden rounded-full bg-base-300">
+						{#each geometryStats as stat, i}
+							<div
+								class="h-full {['bg-primary', 'bg-secondary', 'bg-accent'][i % 3]}"
+								style="width: {(stat.count /
+									geometryStats.reduce((a: any, b: any) => a + b.count, 0)) *
+									100}%"
+							></div>
+						{/each}
+					</div>
 				</div>
 			</div>
 		</div>

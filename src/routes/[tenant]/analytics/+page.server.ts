@@ -49,6 +49,11 @@ export const load: PageServerLoad = async ({ params, locals }) => {
         .groupBy(sql`DATE(created_at)`)
         .orderBy(sql`DATE(created_at)`);
 
+    // Reporting Service Data (Phase 8.2)
+    const { getReportStats, getLayerStats } = await import('$lib/server/services/reporting');
+    const reportStats = await getReportStats(tenant.id);
+    const geometryStats = await getLayerStats(tenant.id);
+
     // Storage Distribution (Simulated for now, would need actual file sizes)
     const storageData = [
         { category: 'GIS Layers', value: usage?.usedStorageMb || 0, color: 'bg-primary' },
@@ -65,6 +70,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
         },
         layerStats,
         activityTrend: recentActivities,
-        storageData
+        storageData,
+        reportStats,
+        geometryStats
     };
 };
+

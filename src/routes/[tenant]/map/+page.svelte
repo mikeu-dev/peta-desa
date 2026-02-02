@@ -9,7 +9,10 @@
 		Search,
 		Map as MapIcon,
 		Maximize2,
-		LocateFixed
+		LocateFixed,
+		MessageSquarePlus,
+		MapPin,
+		AlertTriangle
 	} from 'lucide-svelte';
 
 	let { data }: { data: PageData } = $props();
@@ -26,6 +29,18 @@
 	let selectedFeature = $state<any>(null);
 	let isPopupOpen = $state(false);
 	let layerVisibility = $state<Record<string, boolean>>({});
+
+	// Phase 8: Reporting Mode
+	let isReporting = $state(false);
+	let reportCoord = $state<[number, number] | null>(null);
+	let reportForm = $state({
+		category: '',
+		description: '',
+		reporterName: '',
+		reporterContact: ''
+	});
+	let isSubmittingReport = $state(false);
+	let reportSuccess = $state(false);
 
 	onMount(() => {
 		// Dynamic import OpenLayers (browser only)
@@ -69,10 +84,30 @@
 				}
 			});
 
+			// Custom "Reporting" Layer
+			const { default: VectorLayer } = await import('ol/layer/Vector');
+			const { default: VectorSource } = await import('ol/source/Vector');
+			const { default: Feature } = await import('ol/Feature');
+			const { default: Point } = await import('ol/geom/Point');
+			const { default: Style } = await import('ol/style/Style');
+			const { default: Icon } = await import('ol/style/Icon');
+
+			const reportSource = new VectorSource();
+			const reportLayer = new VectorLayer({
+				source: reportSource,
+				style: new Style({
+					image: new Icon({
+						anchor: [0.5, 1],
+						src: 'https://cdn-icons-png.flaticon.com/512/684/684908.png', // Red Marker
+						scale: 0.05
+					})
+				})
+			});
+
 			// Initialize map
 			mapInstance = new Map({
 				target: mapContainer,
-				layers: [baseLayer, ...wmsLayers],
+				layers: [baseLayer, ...wmsLayers, reportLayer],
 				overlays: [popupInstance],
 				view: new View({
 					center: fromLonLat(defaultCenter),
@@ -80,8 +115,19 @@
 				})
 			});
 
-			// Click handler for GetFeatureInfo
+			// Click handler for GetFeatureInfo AND Reporting
 			mapInstance.on('singleclick', async (evt: any) => {
+				if (isReporting) {
+					const { toLonLat } = await import('ol/proj');
+					const lonLat = toLonLat(evt.coordinate) as [number, number];
+					reportCoord = lonLat;
+
+					// Update marker
+					reportSource.clear();
+					reportSource.addFeature(new Feature(new Point(evt.coordinate)));
+					return;
+				}
+
 				const viewResolution = mapInstance.getView().getResolution();
 
 				// Find topmost visible layer
@@ -152,6 +198,49 @@
 			});
 		}
 	}
+
+	async function submitReport() {
+		if (!reportCoord || !reportForm.category || !reportForm.description) return;
+
+		isSubmittingReport = true;
+		try {
+			const res = await fetch('/api/v1/reports', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					tenantId: tenant.id,
+					...reportForm,
+					longitude: reportCoord[0],
+					latitude: reportCoord[1]
+				})
+			});
+
+			if (res.ok) {
+				reportSuccess = true;
+				setTimeout(() => {
+					isReporting = false;
+					reportSuccess = false;
+					reportCoord = null;
+					reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+				}, 3000);
+			}
+		} catch (err) {
+			console.error('Report submission failed:', err);
+		} finally {
+			isSubmittingReport = false;
+		}
+	}
+
+	function cancelReporting() {
+		isReporting = false;
+		reportCoord = null;
+		// Clear vector layer
+		if (mapInstance) {
+			const layers = mapInstance.getLayers().getArray();
+			const vectorLayer = layers.find((l: any) => l instanceof (window as any).ol?.layer?.Vector);
+			if (vectorLayer) vectorLayer.getSource().clear();
+		}
+	}
 </script>
 
 <svelte:head>
@@ -196,7 +285,134 @@
 			>
 				<Maximize2 class="size-4" />
 			</button>
+
+			<div class="divider my-0"></div>
+
+			<button
+				class="btn btn-circle shadow-lg btn-sm {isReporting ? 'btn-error' : 'btn-accent'}"
+				onclick={() => {
+					isReporting = !isReporting;
+					if (!isReporting) cancelReporting();
+				}}
+				title="Lapor Masalah"
+			>
+				{#if isReporting}
+					<X class="size-4" />
+				{:else}
+					<MessageSquarePlus class="size-4" />
+				{/if}
+			</button>
 		</div>
+
+		<!-- Reporting Form Overlay -->
+		{#if isReporting}
+			<div class="animate-in slide-in-from-top-4 absolute top-20 right-4 z-20 w-80 lg:top-4">
+				{#if reportSuccess}
+					<div class="alert alert-success shadow-lg">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							class="h-6 w-6 shrink-0 stroke-current"
+							fill="none"
+							viewBox="0 0 24 24"
+							><path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+							/></svg
+						>
+						<span>Laporan terkirim!</span>
+					</div>
+				{:else}
+					<div class="card border border-base-200 bg-base-100 shadow-2xl">
+						<div class="card-body gap-3 p-4">
+							<div class="flex items-center gap-2 font-bold text-accent">
+								<AlertTriangle class="size-4" />
+								<span>Lapor Masalah</span>
+							</div>
+
+							{#if !reportCoord}
+								<div class="py-4 text-center">
+									<MapPin class="mx-auto size-8 animate-bounce opacity-20" />
+									<p class="mt-2 text-xs opacity-60">
+										Klik lokasi pada peta untuk menandai masalah
+									</p>
+								</div>
+							{:else}
+								<div class="space-y-3">
+									<div class="form-control">
+										<label class="label py-1 text-[10px] font-bold uppercase opacity-50"
+											>Kategori</label
+										>
+										<select
+											class="select-bordered select w-full select-sm"
+											bind:value={reportForm.category}
+										>
+											<option value="" disabled selected>Pilih Kategori...</option>
+											<option value="infrastruktur">Infrastruktur (Jalan, Lampu)</option>
+											<option value="fasil_umum">Fasilitas Umum</option>
+											<option value="keamanan">Keamanan & Ketertiban</option>
+											<option value="sampah">Kebersihan & Sampah</option>
+											<option value="lainnya">Lainnya</option>
+										</select>
+									</div>
+
+									<div class="form-control">
+										<label class="label py-1 text-[10px] font-bold uppercase opacity-50"
+											>Deskripsi</label
+										>
+										<textarea
+											class="textarea-bordered textarea h-20 textarea-sm"
+											placeholder="Tuliskan detail laporan..."
+											bind:value={reportForm.description}
+										></textarea>
+									</div>
+
+									<div class="collapse-plus collapse rounded-lg bg-base-200">
+										<input type="checkbox" />
+										<div
+											class="collapse-title min-h-0 py-2 text-[10px] font-bold uppercase opacity-60"
+										>
+											Kontak Pelapor (Opsional)
+										</div>
+										<div class="collapse-content px-2 pb-2">
+											<input
+												type="text"
+												placeholder="Nama Anda"
+												class="input-bordered input input-xs mb-1 w-full"
+												bind:value={reportForm.reporterName}
+											/>
+											<input
+												type="text"
+												placeholder="No. WhatsApp/Email"
+												class="input-bordered input input-xs w-full"
+												bind:value={reportForm.reporterContact}
+											/>
+										</div>
+									</div>
+
+									<div class="mt-2 card-actions justify-end">
+										<button class="btn btn-ghost btn-sm" onclick={cancelReporting}>Batal</button>
+										<button
+											class="btn btn-sm btn-primary"
+											disabled={isSubmittingReport ||
+												!reportForm.category ||
+												!reportForm.description}
+											onclick={submitReport}
+										>
+											{#if isSubmittingReport}
+												<span class="loading loading-xs loading-spinner"></span>
+											{/if}
+											Kirim Laporan
+										</button>
+									</div>
+								</div>
+							{/if}
+						</div>
+					</div>
+				{/if}
+			</div>
+		{/if}
 
 		<!-- Map -->
 		<div class="h-full w-full flex-1" bind:this={mapContainer}></div>
