@@ -24,6 +24,10 @@ export const tenants = pgTable('tenants', {
 	name: varchar('name', { length: 255 }).notNull(),
 	slug: varchar('slug', { length: 255 }).notNull().unique(),
 	domain: varchar('domain', { length: 255 }),
+	logoUrl: text('logo_url'),
+	primaryColor: varchar('primary_color', { length: 20 }),
+	defaultCenter: jsonb('default_center').$type<[number, number]>(),
+	defaultZoom: integer('default_zoom').default(12),
 	status: varchar('status', { length: 50 }).default('active').notNull(), // active, suspended, archived
 	createdAt: timestamp('created_at').defaultNow().notNull(),
 	updatedAt: timestamp('updated_at').defaultNow().notNull()
