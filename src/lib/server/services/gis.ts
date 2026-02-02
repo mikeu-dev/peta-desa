@@ -4,11 +4,12 @@
  */
 
 import { db } from '$lib/server/db';
-import { mapLayers, mapFeatures, featureVersions } from '$lib/server/db/schema';
+import { mapLayers, mapFeatures, featureVersions, layerSchemas } from '$lib/server/db/schema';
 import { eq, and, sql } from 'drizzle-orm';
 import { canAddFeatures, updateTenantUsage } from './usage';
 import { logAction, AuditAction, AuditEntity } from './audit';
 import { dispatchWebhook, WebhookEvent } from './webhooks';
+
 
 interface GeoJSONFeature {
     type: 'Feature';
@@ -288,4 +289,147 @@ export async function exportLayerAsGeoJSON(tenantId: string, layerId: string) {
             properties: f.properties
         }))
     };
+}
+
+/**
+ * Get the schema (custom fields) for a layer
+ */
+export async function getLayerSchema(layerId: string) {
+    return await db
+        .select()
+        .from(layerSchemas)
+        .where(eq(layerSchemas.layerId, layerId))
+        .orderBy(layerSchemas.order);
+}
+
+/**
+ * Update/Save the schema for a layer
+ */
+export async function updateLayerSchema(layerId: string, fields: any[]) {
+    await db.transaction(async (tx) => {
+        // Delete existing fields
+        await tx.delete(layerSchemas).where(eq(layerSchemas.layerId, layerId));
+
+        // Insert new fields
+        if (fields.length > 0) {
+            await tx.insert(layerSchemas).values(
+                fields.map((f, index) => ({
+                    layerId,
+                    fieldName: f.fieldName,
+                    displayName: f.displayName,
+                    fieldType: f.fieldType || 'text',
+                    options: f.options || null,
+                    isRequired: f.isRequired || false,
+                    order: f.order || index
+                }))
+            );
+        }
+    });
+
+    return { success: true };
+}
+
+/**
+ * Save (Create or Update) a single GIS feature
+ */
+export async function saveFeature(
+    tenantId: string,
+    feature: {
+        id?: string;
+        layerId: string;
+        geometry: any;
+        properties: any;
+        userId?: string;
+    }
+) {
+    const { id, layerId, geometry, properties, userId } = feature;
+
+    let resultId = id;
+
+    if (id) {
+        // Update existing
+        await db
+            .update(mapFeatures)
+            .set({
+                geom: sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(geometry)}), 4326)`,
+                properties: properties,
+                updatedAt: new Date()
+            })
+            .where(eq(mapFeatures.id, id));
+
+        await logAction({
+            tenantId,
+            userId,
+            action: AuditAction.UPDATE,
+            entity: AuditEntity.FEATURE,
+            entityId: id,
+            metadata: { layerId }
+        });
+    } else {
+        // Create new
+        const [newFeature] = await db
+            .insert(mapFeatures)
+            .values({
+                layerId,
+                geom: sql`ST_SetSRID(ST_GeomFromGeoJSON(${JSON.stringify(geometry)}), 4326)`,
+                properties: properties,
+                createdBy: userId
+            })
+            .returning();
+
+        resultId = newFeature.id;
+
+        await updateTenantUsage(tenantId);
+
+        await logAction({
+            tenantId,
+            userId,
+            action: AuditAction.CREATE,
+            entity: AuditEntity.FEATURE,
+            entityId: resultId,
+            metadata: { layerId }
+        });
+    }
+
+    // Webhook
+    await dispatchWebhook(tenantId, id ? WebhookEvent.FEATURE_UPDATED : WebhookEvent.FEATURE_CREATED, {
+        id: resultId,
+        layerId,
+        properties
+    });
+
+    return { success: true, id: resultId };
+}
+
+/**
+ * Delete a feature
+ */
+export async function deleteFeature(tenantId: string, featureId: string, userId?: string) {
+    const [feature] = await db
+        .select({ layerId: mapFeatures.layerId })
+        .from(mapFeatures)
+        .where(eq(mapFeatures.id, featureId))
+        .limit(1);
+
+    if (!feature) throw new Error('Feature not found');
+
+    await db.delete(mapFeatures).where(eq(mapFeatures.id, featureId));
+
+    await updateTenantUsage(tenantId);
+
+    await logAction({
+        tenantId,
+        userId,
+        action: AuditAction.DELETE,
+        entity: AuditEntity.FEATURE,
+        entityId: featureId,
+        metadata: { layerId: feature.layerId }
+    });
+
+    await dispatchWebhook(tenantId, WebhookEvent.FEATURE_DELETED, {
+        id: featureId,
+        layerId: feature.layerId
+    });
+
+    return { success: true };
 }

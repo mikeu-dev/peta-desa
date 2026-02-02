@@ -217,8 +217,10 @@ export const mapFeatures = pgTable(
 		currentVersion: integer('current_version').default(1).notNull(),
 		createdBy: uuid('created_by').references(() => users.id),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at').defaultNow().notNull(),
 		deletedAt: timestamp('deleted_at')
 	},
+
 	(t) => [index('map_features_layer_id_idx').on(t.layerId), index('map_features_geom_idx').using('gist', t.geom)]
 );
 
@@ -475,6 +477,23 @@ export const publicReports = pgTable('public_reports', {
 	index('public_reports_tenant_id_idx').on(t.tenantId),
 	index('public_reports_status_idx').on(t.status)
 ]);
+
+export const layerSchemas = pgTable('layer_schemas', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	layerId: uuid('layer_id')
+		.references(() => mapLayers.id, { onDelete: 'cascade' })
+		.notNull(),
+	fieldName: varchar('field_name', { length: 100 }).notNull(),
+	displayName: varchar('display_name', { length: 100 }).notNull(),
+	fieldType: varchar('field_type', { length: 50 }).default('text').notNull(), // text, number, select, date
+	options: jsonb('options'), // For select type: { values: ['A', 'B'] }
+	isRequired: boolean('is_required').default(false).notNull(),
+	order: integer('order').default(0).notNull(),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+}, (t) => [
+	index('layer_schemas_layer_id_idx').on(t.layerId)
+]);
+
 
 
 
