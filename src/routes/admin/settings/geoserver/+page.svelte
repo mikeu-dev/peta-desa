@@ -7,7 +7,7 @@
 
 <div class="space-y-6">
 	<div class="flex items-center gap-4">
-		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm">
+		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm" aria-label="Back to Settings">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				class="h-5 w-5"

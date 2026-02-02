@@ -8,6 +8,15 @@
 	let appName = $state(data.settings?.app_name || 'Peta Desa');
 	let supportEmail = $state(data.settings?.support_email || '');
 	let maintenanceMode = $state(data.settings?.maintenance_mode === 'true');
+
+	// Sync state if data updates (e.g. after action)
+	$effect(() => {
+		if (data.settings) {
+			appName = data.settings.app_name || 'Peta Desa';
+			supportEmail = data.settings.support_email || '';
+			maintenanceMode = data.settings.maintenance_mode === 'true';
+		}
+	});
 </script>
 
 <svelte:head>
@@ -16,7 +25,7 @@
 
 <div class="space-y-6">
 	<div class="flex items-center gap-4">
-		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm">
+		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm" aria-label="Back to Settings">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				class="h-5 w-5"
@@ -50,11 +59,12 @@
 			>
 				<div class="space-y-4">
 					<div class="form-control">
-						<label class="label">
+						<label class="label" for="app_name">
 							<span class="label-text font-bold">Application Name</span>
 						</label>
 						<input
 							type="text"
+							id="app_name"
 							name="app_name"
 							bind:value={appName}
 							placeholder="e.g. Peta Desa Enterprise"
@@ -63,11 +73,12 @@
 					</div>
 
 					<div class="form-control">
-						<label class="label">
+						<label class="label" for="support_email">
 							<span class="label-text font-bold">Support Email</span>
 						</label>
 						<input
 							type="email"
+							id="support_email"
 							name="support_email"
 							bind:value={supportEmail}
 							placeholder="support@domain.com"

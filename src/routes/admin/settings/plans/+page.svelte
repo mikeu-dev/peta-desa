@@ -20,7 +20,11 @@
 	<!-- Header -->
 	<div class="flex items-center justify-between">
 		<div class="flex items-center gap-4">
-			<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm">
+			<a
+				href="/admin/settings"
+				class="btn btn-circle btn-ghost btn-sm"
+				aria-label="Back to Settings"
+			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
 					class="h-5 w-5"
@@ -121,9 +125,12 @@
 		<form method="POST" action="?/create" use:enhance onsubmit={() => (isCreateModalOpen = false)}>
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<div class="form-control col-span-2">
-					<label class="label"><span class="label-text font-bold">Plan Name</span></label>
+					<label class="label" for="plan_name"
+						><span class="label-text font-bold">Plan Name</span></label
+					>
 					<input
 						type="text"
+						id="plan_name"
 						name="name"
 						placeholder="e.g. Starter, Pro, Enterprise"
 						class="input-bordered input w-full"
@@ -132,9 +139,10 @@
 				</div>
 
 				<div class="form-control">
-					<label class="label"><span class="label-text">Max Users</span></label>
+					<label class="label" for="max_users"><span class="label-text">Max Users</span></label>
 					<input
 						type="number"
+						id="max_users"
 						name="maxUsers"
 						value="5"
 						class="input-bordered input w-full"
@@ -143,9 +151,12 @@
 				</div>
 
 				<div class="form-control">
-					<label class="label"><span class="label-text">Max Villages (Desa)</span></label>
+					<label class="label" for="max_desa"
+						><span class="label-text">Max Villages (Desa)</span></label
+					>
 					<input
 						type="number"
+						id="max_desa"
 						name="maxDesa"
 						value="1"
 						class="input-bordered input w-full"
@@ -154,9 +165,10 @@
 				</div>
 
 				<div class="form-control">
-					<label class="label"><span class="label-text">Max Layers</span></label>
+					<label class="label" for="max_layers"><span class="label-text">Max Layers</span></label>
 					<input
 						type="number"
+						id="max_layers"
 						name="maxLayers"
 						value="10"
 						class="input-bordered input w-full"
@@ -165,9 +177,12 @@
 				</div>
 
 				<div class="form-control">
-					<label class="label"><span class="label-text">Max Features (Total)</span></label>
+					<label class="label" for="max_features"
+						><span class="label-text">Max Features (Total)</span></label
+					>
 					<input
 						type="number"
+						id="max_features"
 						name="maxFeatures"
 						value="5000"
 						class="input-bordered input w-full"
@@ -176,9 +191,12 @@
 				</div>
 
 				<div class="form-control">
-					<label class="label"><span class="label-text">Storage Limit (MB)</span></label>
+					<label class="label" for="max_storage"
+						><span class="label-text">Storage Limit (MB)</span></label
+					>
 					<input
 						type="number"
+						id="max_storage"
 						name="maxStorageMb"
 						value="250"
 						class="input-bordered input w-full"
@@ -201,7 +219,5 @@
 			</div>
 		</form>
 	</div>
-	<label class="modal-backdrop" for="create_modal" onclick={() => (isCreateModalOpen = false)}
-		>Close</label
-	>
+	<button class="modal-backdrop" onclick={() => (isCreateModalOpen = false)}>Close</button>
 </div>

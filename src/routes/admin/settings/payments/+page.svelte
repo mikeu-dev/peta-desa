@@ -9,6 +9,14 @@
 	let serverKey = $state(data.settings?.midtrans_server_key || '');
 	let clientKey = $state(data.settings?.midtrans_client_key || '');
 	let isProduction = $state(data.settings?.midtrans_is_production === 'true');
+
+	$effect(() => {
+		if (data.settings) {
+			serverKey = data.settings.midtrans_server_key || '';
+			clientKey = data.settings.midtrans_client_key || '';
+			isProduction = data.settings.midtrans_is_production === 'true';
+		}
+	});
 </script>
 
 <svelte:head>
@@ -18,7 +26,7 @@
 <div class="space-y-6">
 	<!-- Header -->
 	<div class="flex items-center gap-4">
-		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm" aria-label="Back to settings">
+		<a href="/admin/settings" class="btn btn-circle btn-ghost btn-sm" aria-label="Back to Settings">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				class="h-5 w-5"
@@ -64,7 +72,7 @@
 			>
 				<div class="space-y-4">
 					<div class="form-control">
-						<label class="label">
+						<label class="label" for="midtrans_server_key">
 							<span class="label-text font-bold">Server Key</span>
 							<div class="tooltip tooltip-left" data-tip="Secret key from Midtrans Dashboard">
 								<svg
@@ -85,12 +93,13 @@
 						</label>
 						<input
 							type="text"
+							id="midtrans_server_key"
 							name="midtrans_server_key"
 							bind:value={serverKey}
 							placeholder="SB-Mid-server-..."
 							class="input-bordered input font-mono text-sm"
 						/>
-						<label class="label">
+						<label class="label" for="midtrans_server_key">
 							<span class="label-text-alt text-base-content/60"
 								>Keep masked value to retain existing key.</span
 							>
@@ -98,11 +107,12 @@
 					</div>
 
 					<div class="form-control">
-						<label class="label">
+						<label class="label" for="midtrans_client_key">
 							<span class="label-text font-bold">Client Key</span>
 						</label>
 						<input
 							type="text"
+							id="midtrans_client_key"
 							name="midtrans_client_key"
 							bind:value={clientKey}
 							placeholder="SB-Mid-client-..."
