@@ -497,3 +497,11 @@ export const layerSchemas = pgTable('layer_schemas', {
 
 
 
+
+export const systemConfigs = pgTable('system_configs', {
+	key: varchar('key', { length: 100 }).primaryKey(),
+	value: text('value'),
+	isSecret: boolean('is_secret').default(false).notNull(),
+	description: text('description'),
+	updatedAt: timestamp('updated_at').defaultNow().notNull()
+});

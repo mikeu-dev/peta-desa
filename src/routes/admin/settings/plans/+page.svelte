@@ -85,8 +85,10 @@
 									<button
 										type="submit"
 										class="btn text-error btn-ghost btn-xs"
-										onclick="return confirm('Are you sure you want to delete this plan?')"
-										>Delete</button
+										onclick={(e) => {
+											if (!confirm('Are you sure you want to delete this plan?'))
+												e.preventDefault();
+										}}>Delete</button
 									>
 								</form>
 							</td>
