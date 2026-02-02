@@ -1,20 +1,320 @@
-import { pgTable, serial, integer, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+	pgTable,
+	uuid,
+	text,
+	varchar,
+	timestamp,
+	boolean,
+	integer,
+	bigint,
+	date,
+	jsonb,
+	primaryKey,
+	unique,
+	index,
+	geometry,
+	numeric
+} from 'drizzle-orm/pg-core';
 
-export const user = pgTable('user', {
-	id: text('id').primaryKey(),
-	age: integer('age'),
-	username: text('username').notNull().unique(),
-	passwordHash: text('password_hash').notNull()
+// --- TENANTS & SAAS CORE ---
+
+export const tenants = pgTable('tenants', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	name: varchar('name', { length: 255 }).notNull(),
+	slug: varchar('slug', { length: 255 }).notNull().unique(),
+	domain: varchar('domain', { length: 255 }),
+	status: varchar('status', { length: 50 }).default('active').notNull(), // active, suspended, archived
+	createdAt: timestamp('created_at').defaultNow().notNull(),
+	updatedAt: timestamp('updated_at').defaultNow().notNull()
 });
 
-export const session = pgTable('session', {
-	id: text('id').primaryKey(),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id),
-	expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }).notNull()
+export const subscriptionPlans = pgTable('subscription_plans', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	name: varchar('name', { length: 255 }).notNull(),
+	maxUsers: integer('max_users').default(1).notNull(),
+	maxDesa: integer('max_desa').default(1).notNull(),
+	maxLayers: integer('max_layers').default(5).notNull(),
+	maxFeatures: bigint('max_features', { mode: 'number' }).default(1000).notNull(),
+	maxStorageMb: integer('max_storage_mb').default(100).notNull(),
+	allowPublicMap: boolean('allow_public_map').default(false).notNull(),
+	features: jsonb('features').default({}).notNull()
 });
 
-export type Session = typeof session.$inferSelect;
+export const tenantSubscriptions = pgTable('tenant_subscriptions', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	planId: uuid('plan_id')
+		.references(() => subscriptionPlans.id)
+		.notNull(),
+	startDate: date('start_date').notNull(),
+	endDate: date('end_date'),
+	status: varchar('status', { length: 50 }).notNull() // active, expired, cancelled
+});
 
-export type User = typeof user.$inferSelect;
+export const tenantUsage = pgTable('tenant_usage', {
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.primaryKey(),
+	usedStorageMb: integer('used_storage_mb').default(0).notNull(),
+	totalLayers: integer('total_layers').default(0).notNull(),
+	totalFeatures: bigint('total_features', { mode: 'number' }).default(0).notNull(),
+	updatedAt: timestamp('updated_at').defaultNow().notNull()
+});
+
+// --- REGIONAL HIERARCHY ---
+
+export const provinces = pgTable('provinces', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	code: varchar('code', { length: 10 }).notNull().unique(),
+	name: varchar('name', { length: 255 }).notNull(),
+	geom: geometry('geom', { type: 'MultiPolygon', srid: 4326 })
+});
+
+export const regencies = pgTable('regencies', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	provinceId: uuid('province_id')
+		.references(() => provinces.id)
+		.notNull(),
+	code: varchar('code', { length: 10 }).notNull().unique(),
+	name: varchar('name', { length: 255 }).notNull(),
+	geom: geometry('geom', { type: 'MultiPolygon', srid: 4326 })
+});
+
+export const districts = pgTable('districts', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	regencyId: uuid('regency_id')
+		.references(() => regencies.id)
+		.notNull(),
+	code: varchar('code', { length: 10 }).notNull().unique(),
+	name: varchar('name', { length: 255 }).notNull(),
+	geom: geometry('geom', { type: 'MultiPolygon', srid: 4326 })
+});
+
+export const villages = pgTable('villages', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id').references(() => tenants.id), // Link village to tenant
+	districtId: uuid('district_id')
+		.references(() => districts.id)
+		.notNull(),
+	code: varchar('code', { length: 20 }).notNull().unique(),
+	name: varchar('name', { length: 255 }).notNull(),
+	areaHa: numeric('area_ha'),
+	boundary: geometry('boundary', { type: 'Polygon', srid: 4326 }),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+// --- USERS & AUTH ---
+
+export const users = pgTable('users', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id').references(() => tenants.id),
+	villageId: uuid('village_id').references(() => villages.id),
+	name: varchar('name', { length: 255 }).notNull(),
+	email: varchar('email', { length: 255 }).notNull().unique(),
+	passwordHash: varchar('password_hash', { length: 255 }).notNull(),
+	status: varchar('status', { length: 50 }).default('active').notNull(),
+	lastLogin: timestamp('last_login'),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+export const roles = pgTable('roles', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id').references(() => tenants.id),
+	name: varchar('name', { length: 100 }).notNull(),
+	isSystem: boolean('is_system').default(false).notNull()
+});
+
+export const permissions = pgTable('permissions', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	code: varchar('code', { length: 100 }).notNull().unique(),
+	description: text('description')
+});
+
+export const rolePermissions = pgTable(
+	'role_permissions',
+	{
+		roleId: uuid('role_id')
+			.references(() => roles.id)
+			.notNull(),
+		permissionId: uuid('permission_id')
+			.references(() => permissions.id)
+			.notNull()
+	},
+	(t) => [primaryKey({ columns: [t.roleId, t.permissionId] })]
+);
+
+export const userRoles = pgTable(
+	'user_roles',
+	{
+		userId: uuid('user_id')
+			.references(() => users.id)
+			.notNull(),
+		roleId: uuid('role_id')
+			.references(() => roles.id)
+			.notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.roleId] })]
+);
+
+// --- GIS LAYERS & FEATURES ---
+
+export const mapLayers = pgTable('map_layers', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	villageId: uuid('village_id').references(() => villages.id),
+	name: varchar('name', { length: 255 }).notNull(),
+	slug: varchar('slug', { length: 255 }).notNull(), // Unique per tenant? handled in app logic
+	geometryType: varchar('geometry_type', { length: 50 }).notNull(), // POINT, LINESTRING, POLYGON
+	srid: integer('srid').default(4326).notNull(),
+	isPublic: boolean('is_public').default(false).notNull(),
+	isVersioned: boolean('is_versioned').default(true).notNull(),
+	isLocked: boolean('is_locked').default(false).notNull(),
+	createdBy: uuid('created_by').references(() => users.id),
+	createdAt: timestamp('created_at').defaultNow().notNull(),
+	deletedAt: timestamp('deleted_at')
+});
+
+// Using partitioning logic is complex in Drizzle, usually handled by raw SQL migration
+// We define the table here as standard.
+export const mapFeatures = pgTable(
+	'map_features',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		layerId: uuid('layer_id')
+			.references(() => mapLayers.id)
+			.notNull(),
+		geom: geometry('geom', { srid: 4326 }).notNull(),
+		properties: jsonb('properties').default({}).notNull(), // JSONB Optimization
+		currentVersion: integer('current_version').default(1).notNull(),
+		createdBy: uuid('created_by').references(() => users.id),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		deletedAt: timestamp('deleted_at')
+	},
+	(t) => [index('map_features_layer_id_idx').on(t.layerId), index('map_features_geom_idx').using('gist', t.geom)]
+);
+
+export const featureVersions = pgTable('feature_versions', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	featureId: uuid('feature_id')
+		.references(() => mapFeatures.id)
+		.notNull(),
+	geom: geometry('geom', { srid: 4326 }).notNull(),
+	properties: jsonb('properties').default({}).notNull(),
+	version: integer('version').notNull(),
+	editedBy: uuid('edited_by').references(() => users.id),
+	editReason: text('edit_reason'),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
+
+export const attributeFields = pgTable('attribute_fields', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	layerId: uuid('layer_id')
+		.references(() => mapLayers.id)
+		.notNull(),
+	name: varchar('name', { length: 255 }).notNull(),
+	dataType: varchar('data_type', { length: 50 }).notNull(), // string, number, boolean, date
+	isRequired: boolean('is_required').default(false).notNull(),
+	isUnique: boolean('is_unique').default(false).notNull()
+});
+
+// --- STYLING & MAP PROJECTS ---
+
+export const layerStyles = pgTable('layer_styles', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	layerId: uuid('layer_id')
+		.references(() => mapLayers.id)
+		.notNull(),
+	styleFormat: varchar('style_format', { length: 50 }).default('SLD').notNull(),
+	definition: text('definition').notNull(),
+	isDefault: boolean('is_default').default(false).notNull()
+});
+
+export const mapProjects = pgTable('map_projects', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	villageId: uuid('village_id').references(() => villages.id),
+	name: varchar('name', { length: 255 }).notNull(),
+	description: text('description'),
+	isPublic: boolean('is_public').default(false).notNull()
+});
+
+export const mapProjectLayers = pgTable(
+	'map_project_layers',
+	{
+		projectId: uuid('project_id')
+			.references(() => mapProjects.id)
+			.notNull(),
+		layerId: uuid('layer_id')
+			.references(() => mapLayers.id)
+			.notNull(),
+		zIndex: integer('z_index').default(0).notNull(),
+		visible: boolean('visible').default(true).notNull()
+	},
+	(t) => [primaryKey({ columns: [t.projectId, t.layerId] })]
+);
+
+// --- GEOSERVER INTEGRATION ---
+
+export const geoserverWorkspaces = pgTable('geoserver_workspaces', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id')
+		.references(() => tenants.id)
+		.notNull(),
+	name: varchar('name', { length: 255 }).notNull().unique()
+});
+
+export const geoserverDatastores = pgTable('geoserver_datastores', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	workspaceId: uuid('workspace_id')
+		.references(() => geoserverWorkspaces.id)
+		.notNull(),
+	name: varchar('name', { length: 255 }).notNull(),
+	connection: jsonb('connection').notNull()
+});
+
+export const geoserverLayers = pgTable('geoserver_layers', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	layerId: uuid('layer_id')
+		.references(() => mapLayers.id)
+		.notNull(),
+	datastoreId: uuid('datastore_id')
+		.references(() => geoserverDatastores.id)
+		.notNull(),
+	published: boolean('published').default(false).notNull(),
+	wmsEnabled: boolean('wms_enabled').default(false).notNull(),
+	wfsEnabled: boolean('wfs_enabled').default(false).notNull(),
+	wmtsEnabled: boolean('wmts_enabled').default(false).notNull()
+});
+
+// --- PUBLIC SHARING ---
+
+export const publicMaps = pgTable('public_maps', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	mapProjectId: uuid('map_project_id')
+		.references(() => mapProjects.id)
+		.notNull(),
+	shareToken: varchar('share_token', { length: 255 }).notNull().unique(),
+	expiresAt: timestamp('expires_at'),
+	viewCount: integer('view_count').default(0).notNull()
+});
+
+// --- AUDIT LOGS ---
+
+export const auditLogs = pgTable('audit_logs', {
+	id: uuid('id').defaultRandom().primaryKey(),
+	tenantId: uuid('tenant_id').references(() => tenants.id),
+	userId: uuid('user_id').references(() => users.id),
+	action: varchar('action', { length: 255 }).notNull(),
+	entity: varchar('entity', { length: 255 }).notNull(),
+	entityId: uuid('entity_id'),
+	metadata: jsonb('metadata'),
+	ipAddress: varchar('ip_address', { length: 45 }),
+	createdAt: timestamp('created_at').defaultNow().notNull()
+});
