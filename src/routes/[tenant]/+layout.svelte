@@ -7,6 +7,7 @@
 	const navItems = $derived([
 		{ href: `/${data.tenant.slug}`, label: 'Dashboard', icon: 'dashboard' },
 		{ href: `/${data.tenant.slug}/layers`, label: 'Layers', icon: 'map' },
+		{ href: `/${data.tenant.slug}/import`, label: 'Import', icon: 'upload' },
 		{ href: `/${data.tenant.slug}/users`, label: 'Users', icon: 'users' },
 		{ href: `/${data.tenant.slug}/settings`, label: 'Settings', icon: 'settings' }
 	]);

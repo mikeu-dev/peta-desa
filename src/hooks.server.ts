@@ -2,6 +2,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import * as auth from '$lib/server/auth';
 import type { Handle } from '@sveltejs/kit';
 import { paraglideMiddleware } from '$lib/paraglide/server';
+import { getUserPermissions } from '$lib/server/services/rbac';
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) => {
@@ -24,14 +25,22 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 
 	const { session, user } = await auth.validateSessionToken(sessionToken);
 
-	if (session) {
+	if (session && user) {
 		auth.setSessionTokenCookie(event, sessionToken, session.expiresAt);
+
+		// Load permissions
+		const permissions = await getUserPermissions(user.id);
+
+		event.locals.user = {
+			...user,
+			permissions
+		};
+		event.locals.session = session;
 	} else {
 		auth.deleteSessionTokenCookie(event);
+		event.locals.user = null;
+		event.locals.session = null;
 	}
-
-	event.locals.user = user;
-	event.locals.session = session;
 
 	return resolve(event);
 };

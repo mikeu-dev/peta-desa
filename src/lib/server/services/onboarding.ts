@@ -4,6 +4,12 @@ import { tenants, users, subscriptionPlans, tenantSubscriptions, tenantUsage } f
 import { hash } from '@node-rs/argon2';
 import { eq } from 'drizzle-orm';
 import { initializeTenantWorkspace } from '$lib/server/geoserver/service';
+import {
+    initializePermissions,
+    setupTenantDefaultRoles,
+    getTenantRoles,
+    setUserRoles
+} from './rbac';
 
 export const registrationSchema = z.object({
     tenantName: z.string().min(3, 'Nama tenant minimal 3 karakter'),
@@ -172,7 +178,18 @@ export async function registerTenant(input: RegistrationInput): Promise<Onboardi
             })
             .returning();
 
-        // 9. Initialize GeoServer workspace for tenant
+        // 9. Initialize RBAC
+        await initializePermissions();
+        await setupTenantDefaultRoles(tenant.id);
+
+        // Get the Administrator role
+        const tenantRoles = await getTenantRoles(tenant.id);
+        const adminRole = tenantRoles.find((r) => r.name === 'Administrator');
+        if (adminRole) {
+            await setUserRoles(user.id, [adminRole.id]);
+        }
+
+        // 10. Initialize GeoServer workspace for tenant
         try {
             await initializeTenantWorkspace(tenant.id);
         } catch (geoError) {

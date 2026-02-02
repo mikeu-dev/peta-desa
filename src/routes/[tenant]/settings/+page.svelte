@@ -76,7 +76,15 @@
 					</div>
 				{/if}
 				<div class="mt-4 card-actions justify-end">
-					<a href="/{data.tenant.slug}/settings/billing" class="btn btn-ghost btn-sm">Manage</a>
+					<a href="/{data.tenant.slug}/settings/billing" class="btn justify-start btn-ghost">
+						<span class="w-8">💳</span> Billing & Subscription
+					</a>
+					<a href="/{data.tenant.slug}/settings/roles" class="btn justify-start btn-ghost">
+						<span class="w-8">🛡️</span> Roles & Permissions
+					</a>
+					<button class="btn justify-start btn-ghost">
+						<span class="w-8">👥</span> Team Management
+					</button>
 				</div>
 			</div>
 		</div>

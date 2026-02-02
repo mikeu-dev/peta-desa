@@ -3,7 +3,9 @@
 declare global {
 	namespace App {
 		interface Locals {
-			user: import('$lib/server/auth').SessionValidationResult['user'];
+			user: (import('$lib/server/auth').SessionValidationResult['user'] & {
+				permissions: string[];
+			}) | null;
 			session: import('$lib/server/auth').SessionValidationResult['session'];
 		}
 
@@ -15,4 +17,4 @@ declare global {
 	}
 }
 
-export {};
+export { };
