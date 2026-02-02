@@ -1,0 +1,653 @@
+
+> peta-desa@0.0.1 check
+> svelte-kit sync && svelte-check --tsconfig ./tsconfig.json
+
+Loading svelte-check in workspace: /var/www/html/peta-desa
+Getting Svelte diagnostics...
+
+Parsing /var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte failed. No preprocess config found but lang tag exists. Skip showing error because they likely use other preprocessors.
+/var/www/html/peta-desa/src/lib/components/forms/DynamicFeatureForm.svelte:16:29
+Warn: This reference only captures the initial value of `initialData`. Did you mean to reference it inside a derived instead?
+https://svelte.dev/e/state_referenced_locally (svelte)
+
+	let formData = $state({ ...initialData });
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:169:7
+Error: ')' expected. (ts)
+			});
+				} else {
+					isPopupOpen = false;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:192:4
+Error: Declaration or statement expected. (ts)
+            }
+		})();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:192:6
+Error: Expression expected. (ts)
+            }
+		})();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:199:2
+Error: Declaration or statement expected. (ts)
+		};
+	});
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:199:3
+Error: Declaration or statement expected. (ts)
+		};
+	});
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:84:14
+Error: Variable 'popupElement' is used before being assigned. (ts)
+			popupInstance = new Overlay({
+				element: popupElement,
+				autoPan: {
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:114:13
+Error: Variable 'mapContainer' is used before being assigned. (ts)
+			mapInstance = new Map({
+				target: mapContainer,
+				layers: [baseLayer, ...wmsLayers, reportLayer],
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:187:25
+Error: Cannot find name 'reportSource'. (ts)
+                        // Add marker
+                        reportSource.clear();
+                        reportSource.addFeature(new Feature(new Point(coords)));
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:188:25
+Error: Cannot find name 'reportSource'. (ts)
+                        reportSource.clear();
+                        reportSource.addFeature(new Feature(new Point(coords)));
+                    });
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:188:53
+Error: Cannot find name 'Feature'. (ts)
+                        reportSource.clear();
+                        reportSource.addFeature(new Feature(new Point(coords)));
+                    });
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:188:65
+Error: Cannot find name 'Point'. (ts)
+                        reportSource.clear();
+                        reportSource.addFeature(new Feature(new Point(coords)));
+                    });
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:202:21
+Error: Cannot find name 'layerVisibility'. (ts)
+	function toggleLayer(layerId: string) {
+		const visible = !(layerVisibility[layerId] !== false);
+		layerVisibility[layerId] = visible;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:203:3
+Error: Cannot find name 'layerVisibility'. (ts)
+		const visible = !(layerVisibility[layerId] !== false);
+		layerVisibility[layerId] = visible;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:205:7
+Error: Cannot find name 'mapInstance'. (ts)
+
+		if (mapInstance) {
+			const layers = mapInstance.getLayers().getArray();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:206:19
+Error: Cannot find name 'mapInstance'. (ts)
+		if (mapInstance) {
+			const layers = mapInstance.getLayers().getArray();
+			const layer = layers.find((l: any) => l.get('id') === layerId);
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:215:3
+Error: Cannot find name 'isPopupOpen'. (ts)
+	function closePopup() {
+		isPopupOpen = false;
+		if (popupInstance) popupInstance.setPosition(undefined);
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:216:7
+Error: Cannot find name 'popupInstance'. (ts)
+		isPopupOpen = false;
+		if (popupInstance) popupInstance.setPosition(undefined);
+	}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:216:22
+Error: Cannot find name 'popupInstance'. (ts)
+		isPopupOpen = false;
+		if (popupInstance) popupInstance.setPosition(undefined);
+	}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:220:7
+Error: Cannot find name 'mapInstance'. (ts)
+	function resetView() {
+		if (mapInstance) {
+			const { fromLonLat } = require('ol/proj');
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:222:4
+Error: Cannot find name 'mapInstance'. (ts)
+			const { fromLonLat } = require('ol/proj');
+			mapInstance.getView().animate({
+				center: fromLonLat(defaultCenter),
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:223:24
+Error: Cannot find name 'defaultCenter'. (ts)
+			mapInstance.getView().animate({
+				center: fromLonLat(defaultCenter),
+				zoom: defaultZoom,
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:224:11
+Error: Cannot find name 'defaultZoom'. (ts)
+				center: fromLonLat(defaultCenter),
+				zoom: defaultZoom,
+				duration: 1000
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:231:8
+Error: Cannot find name 'reportCoord'. (ts)
+	async function submitReport() {
+		if (!reportCoord || !reportForm.category || !reportForm.description) return;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:231:24
+Error: Cannot find name 'reportForm'. (ts)
+	async function submitReport() {
+		if (!reportCoord || !reportForm.category || !reportForm.description) return;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:231:48
+Error: Cannot find name 'reportForm'. (ts)
+	async function submitReport() {
+		if (!reportCoord || !reportForm.category || !reportForm.description) return;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:233:3
+Error: Cannot find name 'isSubmittingReport'. (ts)
+
+		isSubmittingReport = true;
+		try {
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:239:16
+Error: Cannot find name 'tenant'. (ts)
+				body: JSON.stringify({
+					tenantId: tenant.id,
+					...reportForm,
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:240:9
+Error: Cannot find name 'reportForm'. (ts)
+					tenantId: tenant.id,
+					...reportForm,
+					longitude: reportCoord[0],
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:241:17
+Error: Cannot find name 'reportCoord'. (ts)
+					...reportForm,
+					longitude: reportCoord[0],
+					latitude: reportCoord[1]
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:242:16
+Error: Cannot find name 'reportCoord'. (ts)
+					longitude: reportCoord[0],
+					latitude: reportCoord[1]
+				})
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:247:5
+Error: Cannot find name 'reportSuccess'. (ts)
+			if (res.ok) {
+				reportSuccess = true;
+				setTimeout(() => {
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:249:6
+Error: Cannot find name 'isReporting'. (ts)
+				setTimeout(() => {
+					isReporting = false;
+					reportSuccess = false;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:250:6
+Error: Cannot find name 'reportSuccess'. (ts)
+					isReporting = false;
+					reportSuccess = false;
+					reportCoord = null;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:251:6
+Error: Cannot find name 'reportCoord'. (ts)
+					reportSuccess = false;
+					reportCoord = null;
+					reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:252:6
+Error: Cannot find name 'reportForm'. (ts)
+					reportCoord = null;
+					reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+				}, 3000);
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:260:27
+Error: Cannot find name 'tenant'. (ts)
+            offlineStore.saveDraft('report', {
+                tenantId: tenant.id,
+                ...reportForm,
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:261:20
+Error: Cannot find name 'reportForm'. (ts)
+                tenantId: tenant.id,
+                ...reportForm,
+                longitude: reportCoord[0],
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:262:28
+Error: Cannot find name 'reportCoord'. (ts)
+                ...reportForm,
+                longitude: reportCoord[0],
+                latitude: reportCoord[1]
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:263:27
+Error: Cannot find name 'reportCoord'. (ts)
+                longitude: reportCoord[0],
+                latitude: reportCoord[1]
+            });
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:266:13
+Error: Cannot find name 'reportSuccess'. (ts)
+            alert('Offline Mode: Laporan disimpan sebagai draft lokal.');
+            reportSuccess = true;
+            setTimeout(() => {
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:268:17
+Error: Cannot find name 'isReporting'. (ts)
+            setTimeout(() => {
+                isReporting = false;
+                reportSuccess = false;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:269:17
+Error: Cannot find name 'reportSuccess'. (ts)
+                isReporting = false;
+                reportSuccess = false;
+                reportCoord = null;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:270:17
+Error: Cannot find name 'reportCoord'. (ts)
+                reportSuccess = false;
+                reportCoord = null;
+                reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:271:17
+Error: Cannot find name 'reportForm'. (ts)
+                reportCoord = null;
+                reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+            }, 3000);
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:275:4
+Error: Cannot find name 'isSubmittingReport'. (ts)
+		} finally {
+			isSubmittingReport = false;
+		}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:280:3
+Error: Cannot find name 'isReporting'. (ts)
+	function cancelReporting() {
+		isReporting = false;
+		reportCoord = null;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:281:3
+Error: Cannot find name 'reportCoord'. (ts)
+		isReporting = false;
+		reportCoord = null;
+		// Clear vector layer
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:283:7
+Error: Cannot find name 'mapInstance'. (ts)
+		// Clear vector layer
+		if (mapInstance) {
+			const layers = mapInstance.getLayers().getArray();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:284:19
+Error: Cannot find name 'mapInstance'. (ts)
+		if (mapInstance) {
+			const layers = mapInstance.getLayers().getArray();
+			const vectorLayer = layers.find((l: any) => l instanceof (window as any).ol?.layer?.Vector);
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:292:10
+Error: Cannot find name 'tenant'. (ts)
+<svelte:head>
+	<title>{tenant.name} - Peta Publik</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v8.2.0/ol.css" />
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:311:10
+Error: Cannot find name 'tenant'. (ts)
+			<div class="flex-1">
+				{#if tenant.logoUrl}
+					<img src={tenant.logoUrl} alt={tenant.name} class="mr-2 h-8 w-auto" />
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:312:16
+Error: Cannot find name 'tenant'. (ts)
+				{#if tenant.logoUrl}
+					<img src={tenant.logoUrl} alt={tenant.name} class="mr-2 h-8 w-auto" />
+				{/if}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:312:37
+Error: Cannot find name 'tenant'. (ts)
+				{#if tenant.logoUrl}
+					<img src={tenant.logoUrl} alt={tenant.name} class="mr-2 h-8 w-auto" />
+				{/if}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:314:48
+Error: Cannot find name 'tenant'. (ts)
+				{/if}
+				<span class="truncate text-lg font-black">{tenant.name}</span>
+			</div>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:337:45
+Error: Cannot find name 'isReporting'. (ts)
+			<button
+				class="btn btn-circle shadow-lg btn-sm {isReporting ? 'btn-error' : 'btn-accent'}"
+				onclick={() => {
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:339:6
+Error: Cannot find name 'isReporting'. (ts)
+				onclick={() => {
+					isReporting = !isReporting;
+					if (!isReporting) cancelReporting();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:339:21
+Error: Cannot find name 'isReporting'. (ts)
+				onclick={() => {
+					isReporting = !isReporting;
+					if (!isReporting) cancelReporting();
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:340:11
+Error: Cannot find name 'isReporting'. (ts)
+					isReporting = !isReporting;
+					if (!isReporting) cancelReporting();
+				}}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:344:10
+Error: Cannot find name 'isReporting'. (ts)
+			>
+				{#if isReporting}
+					<X class="size-4" />
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:353:8
+Error: Cannot find name 'isReporting'. (ts)
+		<!-- Reporting Form Overlay -->
+		{#if isReporting}
+			<div class="animate-in slide-in-from-top-4 absolute top-20 right-4 z-20 w-80 lg:top-4">
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:355:10
+Error: Cannot find name 'reportSuccess'. (ts)
+			<div class="animate-in slide-in-from-top-4 absolute top-20 right-4 z-20 w-80 lg:top-4">
+				{#if reportSuccess}
+					<div class="alert alert-success shadow-lg">
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:379:14
+Error: Cannot find name 'reportCoord'. (ts)
+
+							{#if !reportCoord}
+								<div class="py-4 text-center">
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:394:24
+Error: Cannot find name 'reportForm'. (ts)
+											class="select-bordered select w-full select-sm"
+											bind:value={reportForm.category}
+										>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:412:24
+Error: Cannot find name 'reportForm'. (ts)
+											placeholder="Tuliskan detail laporan..."
+											bind:value={reportForm.description}
+										></textarea>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:428:25
+Error: Cannot find name 'reportForm'. (ts)
+												class="input-bordered input input-xs mb-1 w-full"
+												bind:value={reportForm.reporterName}
+											/>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:434:25
+Error: Cannot find name 'reportForm'. (ts)
+												class="input-bordered input input-xs w-full"
+												bind:value={reportForm.reporterContact}
+											/>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:443:22
+Error: Cannot find name 'isSubmittingReport'. (ts)
+											class="btn btn-sm btn-primary"
+											disabled={isSubmittingReport ||
+												!reportForm.category ||
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:444:14
+Error: Cannot find name 'reportForm'. (ts)
+											disabled={isSubmittingReport ||
+												!reportForm.category ||
+												!reportForm.description}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:445:14
+Error: Cannot find name 'reportForm'. (ts)
+												!reportForm.category ||
+												!reportForm.description}
+											onclick={submitReport}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:448:17
+Error: Cannot find name 'isSubmittingReport'. (ts)
+										>
+											{#if isSubmittingReport}
+												<span class="loading loading-xs loading-spinner"></span>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:463:48
+Error: Cannot find name 'mapContainer'. (ts)
+		<!-- Map -->
+		<div class="h-full w-full flex-1" bind:this={mapContainer}></div>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:466:19
+Error: Cannot find name 'popupElement'. (ts)
+		<!-- Popup Overlay -->
+		<div bind:this={popupElement} class="pointer-events-auto absolute max-w-[320px] min-w-[240px]">
+			{#if isPopupOpen && selectedFeature}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:467:9
+Error: Cannot find name 'isPopupOpen'. (ts)
+		<div bind:this={popupElement} class="pointer-events-auto absolute max-w-[320px] min-w-[240px]">
+			{#if isPopupOpen && selectedFeature}
+				<div
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:467:24
+Error: Cannot find name 'selectedFeature'. (ts)
+		<div bind:this={popupElement} class="pointer-events-auto absolute max-w-[320px] min-w-[240px]">
+			{#if isPopupOpen && selectedFeature}
+				<div
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:486:32
+Error: Cannot find name 'selectedFeature'. (ts)
+								<tbody>
+									{#each Object.entries(selectedFeature) as [key, value]}
+										{#if key !== 'bbox' && key !== 'geom'}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:514:52
+Error: Cannot find name 'primaryColor'. (ts)
+				class="relative p-6 pt-10"
+				style="background: linear-gradient(to bottom, {primaryColor}15, transparent)"
+			>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:517:11
+Error: Cannot find name 'tenant'. (ts)
+				<div class="flex items-center gap-4">
+					{#if tenant.logoUrl}
+						<div class="avatar">
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:520:19
+Error: Cannot find name 'tenant'. (ts)
+							<div class="h-12 w-12 rounded-xl bg-white p-1 shadow-md">
+								<img src={tenant.logoUrl} alt={tenant.name} />
+							</div>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:520:40
+Error: Cannot find name 'tenant'. (ts)
+							<div class="h-12 w-12 rounded-xl bg-white p-1 shadow-md">
+								<img src={tenant.logoUrl} alt={tenant.name} />
+							</div>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:525:47
+Error: Cannot find name 'primaryColor'. (ts)
+						<div class="rounded-xl p-3 shadow-md" style="background-color: white">
+							<MapIcon class="size-6" style="color: {primaryColor}" />
+						</div>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:529:63
+Error: Cannot find name 'tenant'. (ts)
+					<div class="min-w-0">
+						<h1 class="truncate text-xl font-black tracking-tight">{tenant.name}</h1>
+						<p class="text-[10px] font-bold tracking-widest uppercase opacity-40">
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:559:10
+Error: Cannot find name 'data'. (ts)
+						<span class="badge badge-ghost font-mono badge-sm text-[9px] opacity-60"
+							>{data.layers.length} Layers</span
+						>
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:563:11
+Error: Cannot find name 'data'. (ts)
+
+					{#if data.layers.length === 0}
+						<div
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:572:15
+Error: Cannot find name 'data'. (ts)
+						<div class="space-y-2">
+							{#each data.layers as layer}
+								{@const isVisible = layerVisibility[layer.id] !== false}
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:573:29
+Error: Cannot find name 'layerVisibility'. (ts)
+							{#each data.layers as layer}
+								{@const isVisible = layerVisibility[layer.id] !== false}
+								<div
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:585:75
+Error: Cannot find name 'primaryColor'. (ts)
+												style="
+													background-color: {isVisible ? (layer.style as any)?.fill || primaryColor + '20' : 'transparent'};
+													border-color: {(layer.style as any)?.stroke || primaryColor};
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:586:61
+Error: Cannot find name 'primaryColor'. (ts)
+													background-color: {isVisible ? (layer.style as any)?.fill || primaryColor + '20' : 'transparent'};
+													border-color: {(layer.style as any)?.stroke || primaryColor};
+													border-width: {(layer.style as any)?.strokeWidth || 1}px;
+
+/var/www/html/peta-desa/src/routes/[tenant]/map/+page.svelte:592:61
+Error: Cannot find name 'primaryColor'. (ts)
+													class="text-[10px] font-black"
+													style="color: {(layer.style as any)?.stroke || primaryColor}"
+												>
+
+/var/www/html/peta-desa/src/routes/[tenant]/reports/+page.svelte:173:6
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+				<div class="form-control">
+					<label class="label pt-0"><span class="label-text font-bold">Update Status</span></label>
+					<div class="grid grid-cols-2 gap-2">
+
+/var/www/html/peta-desa/src/routes/[tenant]/reports/+page.svelte:196:6
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+				<div class="form-control">
+					<label class="label"
+						><span class="label-text font-bold">Catatan Admin (Internal)</span></label
+					>
+					<textarea
+
+/var/www/html/peta-desa/src/routes/[tenant]/reports/export/+page.svelte:16:71
+Warn: This reference only captures the initial value of `data`. Did you mean to reference it inside a closure instead?
+https://svelte.dev/e/state_referenced_locally (svelte)
+	let { data }: { data: PageData } = $props();
+	const { tenant, summary, geometryStats, reportStats, generatedAt } = data;
+
+/var/www/html/peta-desa/src/routes/[tenant]/settings/audit/+page.svelte:13:26
+Warn: This reference only captures the initial value of `filters`. Did you mean to reference it inside a derived instead?
+https://svelte.dev/e/state_referenced_locally (svelte)
+
+	let searchTerm = $state(filters.search);
+	let actionFilter = $state(filters.action);
+
+/var/www/html/peta-desa/src/routes/[tenant]/settings/audit/+page.svelte:14:28
+Warn: This reference only captures the initial value of `filters`. Did you mean to reference it inside a derived instead?
+https://svelte.dev/e/state_referenced_locally (svelte)
+	let searchTerm = $state(filters.search);
+	let actionFilter = $state(filters.action);
+	let entityFilter = $state(filters.entity);
+
+/var/www/html/peta-desa/src/routes/[tenant]/settings/audit/+page.svelte:15:28
+Warn: This reference only captures the initial value of `filters`. Did you mean to reference it inside a derived instead?
+https://svelte.dev/e/state_referenced_locally (svelte)
+	let actionFilter = $state(filters.action);
+	let entityFilter = $state(filters.entity);
+
+/var/www/html/peta-desa/src/routes/admin/tenants/create/+page.svelte:76:6
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+					/>
+					<label class="label">
+						<span class="label-text-alt text-base-content/60"
+							>URL-friendly identifier (lowercase, no spaces)</span
+						>
+					</label>
+				</div>
+
+/var/www/html/peta-desa/src/routes/admin/tenants/create/+page.svelte:95:6
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+					/>
+					<label class="label">
+						<span class="label-text-alt text-base-content/60"
+							>Optional custom domain for this tenant</span
+						>
+					</label>
+				</div>
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:105:7
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+					{#if form?.errors?.tenantName}
+						<label class="label">
+							<span class="label-text-alt text-error">{form.errors.tenantName[0]}</span>
+						</label>
+					{/if}
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:133:7
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+					{#if form?.errors?.tenantSlug}
+						<label class="label">
+							<span class="label-text-alt text-error">{form.errors.tenantSlug[0]}</span>
+						</label>
+					{/if}
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:158:8
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+						{#if form?.errors?.adminName}
+							<label class="label">
+								<span class="label-text-alt text-error">{form.errors.adminName[0]}</span>
+							</label>
+						{/if}
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:179:8
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+						{#if form?.errors?.adminEmail}
+							<label class="label">
+								<span class="label-text-alt text-error">{form.errors.adminEmail[0]}</span>
+							</label>
+						{/if}
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:202:8
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+						{#if form?.errors?.password}
+							<label class="label">
+								<span class="label-text-alt text-error">{form.errors.password[0]}</span>
+							</label>
+						{/if}
+
+/var/www/html/peta-desa/src/routes/register/+page.svelte:222:8
+Warn: A form label must be associated with a control
+https://svelte.dev/e/a11y_label_has_associated_control (svelte)
+						{#if form?.errors?.confirmPassword}
+							<label class="label">
+								<span class="label-text-alt text-error">{form.errors.confirmPassword[0]}</span>
+							</label>
+						{/if}
+
+====================================
+svelte-check found 88 errors and 15 warnings in 7 files

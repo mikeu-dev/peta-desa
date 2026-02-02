@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { LayoutServerData } from './$types';
 	import { page } from '$app/state';
+	import BottomNav from '$lib/components/mobile/BottomNav.svelte';
 
 	let { data, children }: { data: LayoutServerData; children: any } = $props();
 
@@ -43,7 +44,10 @@
 	<input id="tenant-drawer" type="checkbox" class="drawer-toggle" />
 
 	<!-- Main Content -->
-	<div class="drawer-content min-h-screen bg-base-200">
+	<div class="drawer-content min-h-screen bg-base-200 pb-16 lg:pb-0">
+		<!-- Added padding-bottom for BottomNav -->
+		<BottomNav tenantSlug={data.tenant.slug} />
+
 		<!-- Mobile navbar -->
 		<div class="navbar bg-base-100 shadow-sm lg:hidden">
 			<div class="flex-none">

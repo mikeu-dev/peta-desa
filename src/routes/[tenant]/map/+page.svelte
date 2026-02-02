@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
 	import type { PageData } from './$types';
+	import { offlineStore } from '$lib/stores/offline';
 	import {
 		Layers,
 		Info,
@@ -41,6 +43,9 @@
 	});
 	let isSubmittingReport = $state(false);
 	let reportSuccess = $state(false);
+
+	// Surveyor Mode
+	const isSurveyMode = $derived($page.url.searchParams.get('mode') === 'survey');
 
 	onMount(() => {
 		// Dynamic import OpenLayers (browser only)
@@ -161,6 +166,25 @@
 					isPopupOpen = false;
 				}
 			});
+
+			// Auto-locate if Survey Mode
+			if (isSurveyMode) {
+				if (navigator.geolocation) {
+					navigator.geolocation.getCurrentPosition((pos) => {
+						const { fromLonLat } = require('ol/proj');
+						const coords = fromLonLat([pos.coords.longitude, pos.coords.latitude]);
+						mapInstance.getView().animate({ center: coords, zoom: 18 });
+
+						// Auto open report
+						isReporting = true;
+						reportCoord = [pos.coords.longitude, pos.coords.latitude];
+
+						// Add marker
+						reportSource.clear();
+						reportSource.addFeature(new Feature(new Point(coords)));
+					});
+				}
+			}
 		})();
 
 		return () => {
@@ -226,6 +250,22 @@
 			}
 		} catch (err) {
 			console.error('Report submission failed:', err);
+
+			// Offline Fallback
+			offlineStore.saveDraft('report', {
+				tenantId: tenant.id,
+				...reportForm,
+				longitude: reportCoord[0],
+				latitude: reportCoord[1]
+			});
+			alert('Offline Mode: Laporan disimpan sebagai draft lokal.');
+			reportSuccess = true;
+			setTimeout(() => {
+				isReporting = false;
+				reportSuccess = false;
+				reportCoord = null;
+				reportForm = { category: '', description: '', reporterName: '', reporterContact: '' };
+			}, 3000);
 		} finally {
 			isSubmittingReport = false;
 		}
