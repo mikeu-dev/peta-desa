@@ -96,12 +96,12 @@
 							<span class="label-text">Geometry Type *</span>
 						</label>
 						<select id="geometryType" name="geometryType" class="select-bordered select" required>
-							<option value="POINT">📍 Point</option>
-							<option value="LINESTRING">〰️ Line</option>
-							<option value="POLYGON">🔷 Polygon</option>
-							<option value="MULTIPOINT">📍 Multi Point</option>
-							<option value="MULTILINESTRING">〰️ Multi Line</option>
-							<option value="MULTIPOLYGON">🔷 Multi Polygon</option>
+							<option value="POINT">Point</option>
+							<option value="LINESTRING">Line</option>
+							<option value="POLYGON">Polygon</option>
+							<option value="MULTIPOINT">Multi Point</option>
+							<option value="MULTILINESTRING">Multi Line</option>
+							<option value="MULTIPOLYGON">Multi Polygon</option>
 						</select>
 					</div>
 				</div>
@@ -112,7 +112,7 @@
 							<span class="label-text">SRID</span>
 						</label>
 						<input type="number" id="srid" name="srid" value="4326" class="input-bordered input" />
-						<label class="label">
+						<label class="label" for="srid">
 							<span class="label-text-alt">Coordinate reference system (default: WGS84)</span>
 						</label>
 					</div>
@@ -154,7 +154,23 @@
 
 				<div class="flex justify-end gap-3">
 					<a href="/admin/layers" class="btn btn-ghost">Cancel</a>
-					<button type="submit" class="btn btn-primary">Create Layer</button>
+					<button type="submit" class="btn gap-2 btn-primary">
+						<svg
+							xmlns="http://www.w3.org/2000/svg"
+							class="h-5 w-5"
+							fill="none"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M12 4v16m8-8H4"
+							/>
+						</svg>
+						Create Layer
+					</button>
 				</div>
 			</form>
 		</div>

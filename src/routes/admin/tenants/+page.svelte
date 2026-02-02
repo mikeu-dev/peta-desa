@@ -14,7 +14,18 @@
 			<h1 class="text-3xl font-bold">Tenants</h1>
 			<p class="text-base-content/60">Manage tenant organizations</p>
 		</div>
-		<a href="/admin/tenants/create" class="btn btn-primary"> ➕ New Tenant </a>
+		<a href="/admin/tenants/create" class="btn gap-2 btn-primary">
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				class="h-5 w-5"
+				fill="none"
+				viewBox="0 0 24 24"
+				stroke="currentColor"
+			>
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+			</svg>
+			New Tenant
+		</a>
 	</div>
 
 	<div class="card bg-base-100 shadow-sm">
