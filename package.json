@@ -25,7 +25,7 @@
 		"@eslint/compat": "^2.0.1",
 		"@eslint/js": "^9.39.2",
 		"@inlang/paraglide-js": "^2.9.1",
-		"@sveltejs/adapter-auto": "^7.0.0",
+		"@sveltejs/adapter-node": "^5.5.2",
 		"@sveltejs/kit": "^2.50.1",
 		"@sveltejs/vite-plugin-svelte": "^6.2.4",
 		"@tailwindcss/forms": "^0.5.11",
@@ -58,11 +58,11 @@
 	},
 	"dependencies": {
 		"@node-rs/argon2": "^2.0.2",
+		"@oslojs/crypto": "^1.0.1",
+		"@oslojs/encoding": "^1.1.0",
 		"lucide-svelte": "^0.563.0",
 		"ol": "^10.7.0",
 		"postgres": "^3.4.8",
-		"zod": "^4.3.6",
-		"@oslojs/crypto": "^1.0.1",
-		"@oslojs/encoding": "^1.1.0"
+		"zod": "^4.3.6"
 	}
 }

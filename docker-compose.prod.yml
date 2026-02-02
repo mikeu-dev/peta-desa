@@ -1,0 +1,67 @@
+services:
+  app:
+    build: .
+    image: peta-desa-app:latest
+    container_name: peta-desa-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/peta_desa
+      - BODY_SIZE_LIMIT=Infinity
+      - ORIGIN=http://localhost
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+      - geoserver
+
+  db:
+    image: kartoza/postgis:16-3.4
+    container_name: peta-desa-db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASS=postgres
+      - POSTGRES_DBNAME=peta_desa
+      - ALLOW_IP_RANGE=0.0.0.0/0
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  geoserver:
+    image: kartoza/geoserver:2.24.1
+    container_name: peta-desa-geoserver
+    restart: unless-stopped
+    environment:
+      - GEOSERVER_ADMIN_PASSWORD=myawesomegeoserver
+      - GEOSERVER_ADMIN_USER=admin
+      - CORS_ENABLED=true
+      - CORS_ALLOWED_ORIGINS=*
+      - CORS_ALLOWED_METHODS=GET,POST,PUT,DELETE,HEAD,OPTIONS
+    volumes:
+      - geoserver_data:/opt/geoserver/data_dir
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:alpine
+    container_name: peta-desa-nginx
+    restart: unless-stopped
+    volumes:
+      - ./deploy/nginx/conf.d:/etc/nginx/conf.d
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - app
+
+volumes:
+  db_data:
+  geoserver_data:
