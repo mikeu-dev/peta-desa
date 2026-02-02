@@ -43,6 +43,6 @@ export const actions: Actions = {
             await auth.invalidateSession(event.locals.session.id);
             auth.deleteSessionTokenCookie(event);
         }
-        throw redirect(302, '/admin/login');
+        throw redirect(302, '/login');
     }
 };
