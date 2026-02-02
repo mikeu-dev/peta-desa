@@ -20,172 +20,82 @@
 	}
 </script>
 
-<div class="admin-layout">
-	<aside class="sidebar">
-		<div class="logo">
-			<h1>🗺️ Peta Desa</h1>
-			<span class="subtitle">Admin Panel</span>
+<div class="drawer lg:drawer-open">
+	<input id="admin-drawer" type="checkbox" class="drawer-toggle" />
+
+	<!-- Main Content -->
+	<div class="drawer-content min-h-screen bg-base-200">
+		<!-- Mobile navbar -->
+		<div class="navbar bg-base-100 shadow-sm lg:hidden">
+			<div class="flex-none">
+				<label for="admin-drawer" class="drawer-button btn btn-square btn-ghost">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						fill="none"
+						viewBox="0 0 24 24"
+						class="inline-block h-5 w-5 stroke-current"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M4 6h16M4 12h16M4 18h16"
+						/>
+					</svg>
+				</label>
+			</div>
+			<div class="flex-1">
+				<span class="text-xl font-bold">🗺️ Peta Desa</span>
+			</div>
 		</div>
 
-		<nav class="nav-menu">
-			{#each navItems as item}
-				<a href={item.href} class="nav-item" class:active={isActive(item.href)}>
-					<span class="icon">{item.icon}</span>
-					<span class="label">{item.label}</span>
-				</a>
-			{/each}
-		</nav>
+		<!-- Page Content -->
+		<div class="p-4 lg:p-8">
+			{@render children()}
+		</div>
+	</div>
 
-		<div class="user-info">
-			{#if data.user}
-				<div class="user-card">
-					<span class="avatar">👤</span>
-					<div class="user-details">
-						<span class="name">{data.user.name}</span>
-						<span class="email">{data.user.email}</span>
+	<!-- Sidebar -->
+	<div class="drawer-side z-40">
+		<label for="admin-drawer" aria-label="close sidebar" class="drawer-overlay"></label>
+		<aside class="min-h-screen w-72 border-r border-base-300 bg-base-100">
+			<!-- Logo -->
+			<div class="border-b border-base-300 p-6">
+				<h1 class="text-2xl font-bold">🗺️ Peta Desa</h1>
+				<p class="text-sm text-base-content/60">Admin Panel</p>
+			</div>
+
+			<!-- Navigation -->
+			<ul class="menu gap-1 p-4">
+				{#each navItems as item}
+					<li>
+						<a href={item.href} class:active={isActive(item.href)}>
+							<span class="text-lg">{item.icon}</span>
+							{item.label}
+						</a>
+					</li>
+				{/each}
+			</ul>
+
+			<!-- User Info -->
+			<div class="mt-auto border-t border-base-300 p-4">
+				{#if data.user}
+					<div class="mb-3 flex items-center gap-3">
+						<div class="placeholder avatar">
+							<div class="w-10 rounded-full bg-primary text-primary-content">
+								<span class="text-lg">{data.user.name?.charAt(0) || '?'}</span>
+							</div>
+						</div>
+						<div class="min-w-0 flex-1">
+							<p class="truncate font-medium">{data.user.name}</p>
+							<p class="truncate text-sm text-base-content/60">{data.user.email}</p>
+						</div>
 					</div>
-				</div>
-				<form method="post" action="/admin?/logout">
-					<button type="submit" class="logout-btn">Logout</button>
-				</form>
-			{/if}
-		</div>
-	</aside>
-
-	<main class="main-content">
-		{@render children()}
-	</main>
+					<form method="post" action="/admin?/logout">
+						<button type="submit" class="btn w-full btn-outline btn-sm btn-error"> Logout </button>
+					</form>
+				{/if}
+			</div>
+		</aside>
+	</div>
 </div>
-
-<style>
-	.admin-layout {
-		display: flex;
-		min-height: 100vh;
-		background: #f8fafc;
-	}
-
-	.sidebar {
-		width: 260px;
-		background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-		color: white;
-		display: flex;
-		flex-direction: column;
-		padding: 1.5rem;
-		position: fixed;
-		height: 100vh;
-		overflow-y: auto;
-	}
-
-	.logo {
-		padding-bottom: 1.5rem;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-		margin-bottom: 1.5rem;
-	}
-
-	.logo h1 {
-		font-size: 1.5rem;
-		font-weight: 700;
-		margin: 0;
-	}
-
-	.logo .subtitle {
-		font-size: 0.75rem;
-		color: #94a3b8;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-	}
-
-	.nav-menu {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		gap: 0.25rem;
-	}
-
-	.nav-item {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem 1rem;
-		border-radius: 0.5rem;
-		color: #cbd5e1;
-		text-decoration: none;
-		transition: all 0.2s ease;
-	}
-
-	.nav-item:hover {
-		background: rgba(255, 255, 255, 0.1);
-		color: white;
-	}
-
-	.nav-item.active {
-		background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
-		color: white;
-		box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-	}
-
-	.nav-item .icon {
-		font-size: 1.25rem;
-	}
-
-	.nav-item .label {
-		font-size: 0.875rem;
-		font-weight: 500;
-	}
-
-	.user-info {
-		margin-top: auto;
-		padding-top: 1.5rem;
-		border-top: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	.user-card {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		margin-bottom: 1rem;
-	}
-
-	.avatar {
-		font-size: 2rem;
-	}
-
-	.user-details {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.user-details .name {
-		font-weight: 600;
-		font-size: 0.875rem;
-	}
-
-	.user-details .email {
-		font-size: 0.75rem;
-		color: #94a3b8;
-	}
-
-	.logout-btn {
-		width: 100%;
-		padding: 0.5rem;
-		background: rgba(239, 68, 68, 0.2);
-		border: 1px solid rgba(239, 68, 68, 0.3);
-		color: #fca5a5;
-		border-radius: 0.375rem;
-		cursor: pointer;
-		font-size: 0.875rem;
-		transition: all 0.2s ease;
-	}
-
-	.logout-btn:hover {
-		background: rgba(239, 68, 68, 0.3);
-		color: #fecaca;
-	}
-
-	.main-content {
-		flex: 1;
-		margin-left: 260px;
-		padding: 2rem;
-		min-height: 100vh;
-	}
-</style>

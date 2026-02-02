@@ -8,196 +8,115 @@
 	<title>Create Tenant - Peta Desa Admin</title>
 </svelte:head>
 
-<div class="page">
-	<header class="page-header">
-		<a href="/admin/tenants" class="back-link">← Back to Tenants</a>
-		<h1>Create New Tenant</h1>
-		<p class="subtitle">Add a new tenant organization</p>
-	</header>
+<div class="space-y-6">
+	<div class="breadcrumbs text-sm">
+		<ul>
+			<li><a href="/admin">Dashboard</a></li>
+			<li><a href="/admin/tenants">Tenants</a></li>
+			<li>Create</li>
+		</ul>
+	</div>
+
+	<div>
+		<h1 class="text-3xl font-bold">Create New Tenant</h1>
+		<p class="text-base-content/60">Add a new tenant organization</p>
+	</div>
 
 	{#if form?.message}
-		<div class="error-message">{form.message}</div>
+		<div class="alert alert-error">
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				class="h-6 w-6 shrink-0 stroke-current"
+				fill="none"
+				viewBox="0 0 24 24"
+			>
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+				/>
+			</svg>
+			<span>{form.message}</span>
+		</div>
 	{/if}
 
-	<div class="form-card">
-		<form method="post" use:enhance>
-			<div class="form-group">
-				<label for="name">Tenant Name *</label>
-				<input
-					type="text"
-					id="name"
-					name="name"
-					placeholder="Desa Contoh"
-					required
-					value={form?.data?.name ?? ''}
-				/>
-			</div>
+	<div class="card max-w-2xl bg-base-100 shadow-sm">
+		<div class="card-body">
+			<form method="post" use:enhance class="space-y-4">
+				<div class="form-control">
+					<label class="label" for="name">
+						<span class="label-text">Tenant Name *</span>
+					</label>
+					<input
+						type="text"
+						id="name"
+						name="name"
+						placeholder="Desa Contoh"
+						class="input-bordered input"
+						required
+						value={form?.data?.name ?? ''}
+					/>
+				</div>
 
-			<div class="form-group">
-				<label for="slug">Slug *</label>
-				<input
-					type="text"
-					id="slug"
-					name="slug"
-					placeholder="desa-contoh"
-					required
-					pattern="[a-z0-9-]+"
-					value={form?.data?.slug ?? ''}
-				/>
-				<span class="hint">URL-friendly identifier (lowercase, no spaces)</span>
-			</div>
+				<div class="form-control">
+					<label class="label" for="slug">
+						<span class="label-text">Slug *</span>
+					</label>
+					<input
+						type="text"
+						id="slug"
+						name="slug"
+						placeholder="desa-contoh"
+						class="input-bordered input"
+						required
+						pattern="[a-z0-9-]+"
+						value={form?.data?.slug ?? ''}
+					/>
+					<label class="label">
+						<span class="label-text-alt text-base-content/60"
+							>URL-friendly identifier (lowercase, no spaces)</span
+						>
+					</label>
+				</div>
 
-			<div class="form-group">
-				<label for="domain">Custom Domain</label>
-				<input
-					type="text"
-					id="domain"
-					name="domain"
-					placeholder="desa-contoh.example.com"
-					value={form?.data?.domain ?? ''}
-				/>
-				<span class="hint">Optional custom domain for this tenant</span>
-			</div>
+				<div class="form-control">
+					<label class="label" for="domain">
+						<span class="label-text">Custom Domain</span>
+					</label>
+					<input
+						type="text"
+						id="domain"
+						name="domain"
+						placeholder="desa-contoh.example.com"
+						class="input-bordered input"
+						value={form?.data?.domain ?? ''}
+					/>
+					<label class="label">
+						<span class="label-text-alt text-base-content/60"
+							>Optional custom domain for this tenant</span
+						>
+					</label>
+				</div>
 
-			<div class="form-group">
-				<label for="status">Status</label>
-				<select id="status" name="status">
-					<option value="active">Active</option>
-					<option value="suspended">Suspended</option>
-					<option value="archived">Archived</option>
-				</select>
-			</div>
+				<div class="form-control">
+					<label class="label" for="status">
+						<span class="label-text">Status</span>
+					</label>
+					<select id="status" name="status" class="select-bordered select">
+						<option value="active">Active</option>
+						<option value="suspended">Suspended</option>
+						<option value="archived">Archived</option>
+					</select>
+				</div>
 
-			<div class="form-actions">
-				<a href="/admin/tenants" class="btn-secondary">Cancel</a>
-				<button type="submit" class="btn-primary">Create Tenant</button>
-			</div>
-		</form>
+				<div class="divider"></div>
+
+				<div class="flex justify-end gap-3">
+					<a href="/admin/tenants" class="btn btn-ghost">Cancel</a>
+					<button type="submit" class="btn btn-primary">Create Tenant</button>
+				</div>
+			</form>
+		</div>
 	</div>
 </div>
-
-<style>
-	.page {
-		max-width: 600px;
-	}
-
-	.page-header {
-		margin-bottom: 2rem;
-	}
-
-	.back-link {
-		display: inline-block;
-		color: #64748b;
-		text-decoration: none;
-		font-size: 0.875rem;
-		margin-bottom: 0.5rem;
-	}
-
-	.back-link:hover {
-		color: #3b82f6;
-	}
-
-	.page-header h1 {
-		font-size: 2rem;
-		font-weight: 700;
-		color: #1e293b;
-		margin: 0;
-	}
-
-	.subtitle {
-		color: #64748b;
-		margin: 0.25rem 0 0;
-	}
-
-	.error-message {
-		background: #fef2f2;
-		border: 1px solid #fecaca;
-		color: #dc2626;
-		padding: 0.75rem 1rem;
-		border-radius: 0.5rem;
-		margin-bottom: 1.5rem;
-	}
-
-	.form-card {
-		background: white;
-		border-radius: 1rem;
-		padding: 2rem;
-		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-	}
-
-	.form-group {
-		margin-bottom: 1.5rem;
-	}
-
-	.form-group label {
-		display: block;
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: #374151;
-		margin-bottom: 0.5rem;
-	}
-
-	.form-group input,
-	.form-group select {
-		width: 100%;
-		padding: 0.75rem 1rem;
-		border: 1px solid #d1d5db;
-		border-radius: 0.5rem;
-		font-size: 1rem;
-		transition: all 0.2s ease;
-		box-sizing: border-box;
-	}
-
-	.form-group input:focus,
-	.form-group select:focus {
-		outline: none;
-		border-color: #3b82f6;
-		box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-	}
-
-	.hint {
-		display: block;
-		font-size: 0.75rem;
-		color: #94a3b8;
-		margin-top: 0.25rem;
-	}
-
-	.form-actions {
-		display: flex;
-		gap: 1rem;
-		justify-content: flex-end;
-		margin-top: 2rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid #e2e8f0;
-	}
-
-	.btn-primary {
-		padding: 0.75rem 1.5rem;
-		background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-		color: white;
-		border: none;
-		border-radius: 0.5rem;
-		font-weight: 500;
-		cursor: pointer;
-		transition: all 0.2s ease;
-	}
-
-	.btn-primary:hover {
-		transform: translateY(-1px);
-		box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-	}
-
-	.btn-secondary {
-		padding: 0.75rem 1.5rem;
-		background: #f1f5f9;
-		color: #475569;
-		border-radius: 0.5rem;
-		text-decoration: none;
-		font-weight: 500;
-		transition: all 0.2s ease;
-	}
-
-	.btn-secondary:hover {
-		background: #e2e8f0;
-	}
-</style>

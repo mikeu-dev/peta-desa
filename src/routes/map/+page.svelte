@@ -67,162 +67,96 @@
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@v8.2.0/ol.css" />
 </svelte:head>
 
-<div class="map-page">
-	<aside class="sidebar">
-		<div class="sidebar-header">
-			<h1>🗺️ Peta Desa</h1>
-			<p>Interactive Village Map</p>
+<div class="drawer h-screen lg:drawer-open">
+	<input id="map-drawer" type="checkbox" class="drawer-toggle" />
+
+	<!-- Map Container -->
+	<div class="drawer-content flex flex-col">
+		<!-- Mobile navbar -->
+		<div class="navbar bg-base-100 shadow-sm lg:hidden">
+			<div class="flex-none">
+				<label for="map-drawer" class="drawer-button btn btn-square btn-ghost">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						fill="none"
+						viewBox="0 0 24 24"
+						class="inline-block h-5 w-5 stroke-current"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M4 6h16M4 12h16M4 18h16"
+						/>
+					</svg>
+				</label>
+			</div>
+			<div class="flex-1">
+				<span class="text-xl font-bold">🗺️ Peta Desa</span>
+			</div>
 		</div>
 
-		<div class="layers-panel">
-			<h2>Layers</h2>
-			{#if data.layers.length === 0}
-				<p class="empty">No public layers available</p>
-			{:else}
-				<div class="layer-list">
-					{#each data.layers as layer}
-						<label class="layer-item">
-							<input
-								type="checkbox"
-								checked={layerVisibility[layer.id] !== false}
-								onchange={() => toggleLayer(layer.id)}
-							/>
-							<span class="layer-icon">
-								{#if layer.geometryType === 'POINT'}📍
-								{:else if layer.geometryType === 'LINESTRING'}〰️
-								{:else}🔷{/if}
-							</span>
-							<span class="layer-name">{layer.name}</span>
-						</label>
-					{/each}
-				</div>
-			{/if}
-		</div>
+		<!-- Map -->
+		<div class="flex-1" bind:this={mapContainer}></div>
+	</div>
 
-		<div class="sidebar-footer">
-			<a href="/admin" class="admin-link">Admin Panel →</a>
-		</div>
-	</aside>
+	<!-- Sidebar -->
+	<div class="drawer-side z-40">
+		<label for="map-drawer" aria-label="close sidebar" class="drawer-overlay"></label>
+		<aside class="flex min-h-screen w-72 flex-col border-r border-base-300 bg-base-100">
+			<!-- Header -->
+			<div class="border-b border-base-300 p-6">
+				<h1 class="text-2xl font-bold">🗺️ Peta Desa</h1>
+				<p class="text-sm text-base-content/60">Interactive Village Map</p>
+			</div>
 
-	<div class="map-container" bind:this={mapContainer}></div>
+			<!-- Layers Panel -->
+			<div class="flex-1 overflow-y-auto p-4">
+				<h2 class="mb-3 text-xs font-semibold tracking-wider text-base-content/60 uppercase">
+					Layers
+				</h2>
+
+				{#if data.layers.length === 0}
+					<p class="text-sm text-base-content/60">No public layers available</p>
+				{:else}
+					<div class="space-y-1">
+						{#each data.layers as layer}
+							<label
+								class="flex cursor-pointer items-center gap-3 rounded-lg p-2 hover:bg-base-200"
+							>
+								<input
+									type="checkbox"
+									class="checkbox checkbox-sm checkbox-primary"
+									checked={layerVisibility[layer.id] !== false}
+									onchange={() => toggleLayer(layer.id)}
+								/>
+								<span class="text-lg">
+									{#if layer.geometryType === 'POINT'}📍
+									{:else if layer.geometryType === 'LINESTRING'}〰️
+									{:else}🔷{/if}
+								</span>
+								<span class="text-sm">{layer.name}</span>
+							</label>
+						{/each}
+					</div>
+				{/if}
+			</div>
+
+			<!-- Footer -->
+			<div class="border-t border-base-300 p-4">
+				<a href="/admin" class="btn w-full btn-ghost btn-sm"> Admin Panel → </a>
+			</div>
+		</aside>
+	</div>
 </div>
 
 <style>
-	.map-page {
-		display: flex;
-		height: 100vh;
-		overflow: hidden;
-	}
-
-	.sidebar {
-		width: 280px;
-		background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-		color: white;
-		display: flex;
-		flex-direction: column;
-		z-index: 10;
-	}
-
-	.sidebar-header {
-		padding: 1.5rem;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	.sidebar-header h1 {
-		font-size: 1.5rem;
-		font-weight: 700;
-		margin: 0;
-	}
-
-	.sidebar-header p {
-		color: #94a3b8;
-		font-size: 0.875rem;
-		margin: 0.25rem 0 0;
-	}
-
-	.layers-panel {
-		flex: 1;
-		padding: 1.5rem;
-		overflow-y: auto;
-	}
-
-	.layers-panel h2 {
-		font-size: 0.75rem;
-		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		color: #94a3b8;
-		margin: 0 0 1rem;
-	}
-
-	.layer-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.layer-item {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem;
-		background: rgba(255, 255, 255, 0.05);
-		border-radius: 0.5rem;
-		cursor: pointer;
-		transition: background 0.2s ease;
-	}
-
-	.layer-item:hover {
-		background: rgba(255, 255, 255, 0.1);
-	}
-
-	.layer-item input {
-		accent-color: #3b82f6;
-	}
-
-	.layer-icon {
-		font-size: 1.25rem;
-	}
-
-	.layer-name {
-		font-size: 0.875rem;
-	}
-
-	.empty {
-		color: #64748b;
-		font-size: 0.875rem;
-	}
-
-	.sidebar-footer {
-		padding: 1rem 1.5rem;
-		border-top: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	.admin-link {
-		display: block;
-		padding: 0.75rem;
-		background: rgba(59, 130, 246, 0.2);
-		color: #60a5fa;
-		border-radius: 0.5rem;
-		text-align: center;
-		text-decoration: none;
-		font-size: 0.875rem;
-		transition: all 0.2s ease;
-	}
-
-	.admin-link:hover {
-		background: rgba(59, 130, 246, 0.3);
-	}
-
-	.map-container {
-		flex: 1;
-		height: 100%;
-	}
-
 	:global(.ol-control button) {
-		background: #1e293b !important;
+		background: oklch(var(--b1)) !important;
+		color: oklch(var(--bc)) !important;
 	}
 
 	:global(.ol-control button:hover) {
-		background: #334155 !important;
+		background: oklch(var(--b2)) !important;
 	}
 </style>

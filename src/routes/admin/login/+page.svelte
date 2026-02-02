@@ -8,128 +8,72 @@
 	<title>Login - Peta Desa Admin</title>
 </svelte:head>
 
-<div class="login-container">
-	<div class="login-card">
-		<div class="login-header">
-			<h1>🗺️ Peta Desa</h1>
-			<p>Admin Panel Login</p>
+<div
+	class="flex min-h-screen items-center justify-center bg-gradient-to-br from-base-300 to-base-200 p-4"
+>
+	<div class="card w-full max-w-md bg-base-100 shadow-xl">
+		<div class="card-body">
+			<div class="mb-6 text-center">
+				<h1 class="mb-2 text-4xl">🗺️</h1>
+				<h2 class="text-2xl font-bold">Peta Desa</h2>
+				<p class="text-base-content/60">Admin Panel Login</p>
+			</div>
+
+			{#if form?.message}
+				<div class="mb-4 alert alert-error">
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						class="h-6 w-6 shrink-0 stroke-current"
+						fill="none"
+						viewBox="0 0 24 24"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+						/>
+					</svg>
+					<span>{form.message}</span>
+				</div>
+			{/if}
+
+			<form method="post" use:enhance class="space-y-4">
+				<div class="form-control">
+					<label class="label" for="email">
+						<span class="label-text">Email</span>
+					</label>
+					<input
+						type="email"
+						id="email"
+						name="email"
+						placeholder="admin@example.com"
+						class="input-bordered input w-full"
+						required
+						value={form?.data?.email ?? ''}
+					/>
+				</div>
+
+				<div class="form-control">
+					<label class="label" for="password">
+						<span class="label-text">Password</span>
+					</label>
+					<input
+						type="password"
+						id="password"
+						name="password"
+						placeholder="••••••••"
+						class="input-bordered input w-full"
+						required
+					/>
+				</div>
+
+				<button type="submit" class="btn mt-6 w-full btn-primary"> Login </button>
+			</form>
+
+			<div class="divider">or</div>
+
+			<a href="/map" class="btn btn-ghost btn-sm"> View Public Map → </a>
 		</div>
-
-		{#if form?.message}
-			<div class="error-message">
-				{form.message}
-			</div>
-		{/if}
-
-		<form method="post" use:enhance>
-			<div class="form-group">
-				<label for="email">Email</label>
-				<input type="email" id="email" name="email" placeholder="admin@example.com" required />
-			</div>
-
-			<div class="form-group">
-				<label for="password">Password</label>
-				<input type="password" id="password" name="password" placeholder="••••••••" required />
-			</div>
-
-			<button type="submit" class="submit-btn">Login</button>
-		</form>
 	</div>
 </div>
-
-<style>
-	.login-container {
-		min-height: 100vh;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-		padding: 1rem;
-	}
-
-	.login-card {
-		background: white;
-		border-radius: 1rem;
-		padding: 2.5rem;
-		width: 100%;
-		max-width: 400px;
-		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-	}
-
-	.login-header {
-		text-align: center;
-		margin-bottom: 2rem;
-	}
-
-	.login-header h1 {
-		font-size: 2rem;
-		font-weight: 700;
-		color: #1e293b;
-		margin: 0;
-	}
-
-	.login-header p {
-		color: #64748b;
-		margin: 0.5rem 0 0;
-	}
-
-	.error-message {
-		background: #fef2f2;
-		border: 1px solid #fecaca;
-		color: #dc2626;
-		padding: 0.75rem 1rem;
-		border-radius: 0.5rem;
-		margin-bottom: 1.5rem;
-		font-size: 0.875rem;
-	}
-
-	.form-group {
-		margin-bottom: 1.25rem;
-	}
-
-	.form-group label {
-		display: block;
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: #374151;
-		margin-bottom: 0.5rem;
-	}
-
-	.form-group input {
-		width: 100%;
-		padding: 0.75rem 1rem;
-		border: 1px solid #d1d5db;
-		border-radius: 0.5rem;
-		font-size: 1rem;
-		transition: all 0.2s ease;
-		box-sizing: border-box;
-	}
-
-	.form-group input:focus {
-		outline: none;
-		border-color: #3b82f6;
-		box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-	}
-
-	.submit-btn {
-		width: 100%;
-		padding: 0.875rem;
-		background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-		color: white;
-		border: none;
-		border-radius: 0.5rem;
-		font-size: 1rem;
-		font-weight: 600;
-		cursor: pointer;
-		transition: all 0.2s ease;
-	}
-
-	.submit-btn:hover {
-		transform: translateY(-1px);
-		box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-	}
-
-	.submit-btn:active {
-		transform: translateY(0);
-	}
-</style>
