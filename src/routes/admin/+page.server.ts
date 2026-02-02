@@ -1,7 +1,9 @@
-import type { PageServerLoad } from './$types';
+import { redirect } from '@sveltejs/kit';
+import type { Actions, PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { tenants, users, mapLayers, mapFeatures, auditLogs } from '$lib/server/db/schema';
 import { count, desc } from 'drizzle-orm';
+import * as auth from '$lib/server/auth';
 
 export const load: PageServerLoad = async () => {
     // Get stats
@@ -33,4 +35,14 @@ export const load: PageServerLoad = async () => {
             createdAt: a.createdAt.toLocaleString('id-ID')
         }))
     };
+};
+
+export const actions: Actions = {
+    logout: async (event) => {
+        if (event.locals.session) {
+            await auth.invalidateSession(event.locals.session.id);
+            auth.deleteSessionTokenCookie(event);
+        }
+        throw redirect(302, '/admin/login');
+    }
 };

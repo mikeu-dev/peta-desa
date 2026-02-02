@@ -1,9 +1,13 @@
 import { redirect } from '@sveltejs/kit';
-import type { LayoutServerLoad, Actions } from './$types';
-import * as auth from '$lib/server/auth';
+import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async (event) => {
     // Check if user is authenticated
+    // Skip auth check for login page
+    if (event.url.pathname === '/admin/login') {
+        return { user: event.locals.user };
+    }
+
     if (!event.locals.user) {
         throw redirect(302, '/admin/login');
     }
@@ -11,14 +15,4 @@ export const load: LayoutServerLoad = async (event) => {
     return {
         user: event.locals.user
     };
-};
-
-export const actions: Actions = {
-    logout: async (event) => {
-        if (event.locals.session) {
-            await auth.invalidateSession(event.locals.session.id);
-            auth.deleteSessionTokenCookie(event);
-        }
-        throw redirect(302, '/admin/login');
-    }
 };
